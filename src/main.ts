@@ -55,6 +55,7 @@ function prepare(): Promise<void> {
 async function toggle() {
   if (player.playing && player.sound) { player.pause(); return; }
   const from = player.sound ? player.time : 0;
+  player.wake();
   try { await prepare(); if (player.sound) { await player.play(from); paintPlay(); } } catch (cause) { problem(cause); }
 }
 

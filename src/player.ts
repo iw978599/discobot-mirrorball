@@ -19,6 +19,8 @@ export class Player {
     const now = this.source && this.context ? this.context.currentTime - this.began - (this.context.outputLatency || this.context.baseLatency || 0) : (performance.now() - this.silentSince) / 1000;
     return Math.max(0, now);
   }
+  // Called as the person presses: some browsers let a sound begin only then, and the song may take a while to make.
+  wake() { this.context ??= new AudioContext(); if (this.context.state !== 'running') void this.context.resume().catch(() => undefined); }
   async play(from = this.held) {
     this.halt();
     if (from >= this.length() - 0.05) from = 0;

@@ -27,3 +27,14 @@ for (const look of LOOKS) test(`${look.name} draws every song, at any shape, the
   assert.ok(most > 20);
   console.log(`# ${look.name}: at most ${most} shapes, slowest frame ${slowest.toFixed(1)} ms`);
 });
+
+test('the night road turns the other way with every scene, and the turn is seen coming', async () => {
+  const { roadOf } = await import('../src/looks/drive');
+  const bars = Array.from({ length: 13 }, (_, index) => index * 2), section = (start: number, end: number) => ({ start, end, name: '', sceneId: '', index: 0, bars: 4 });
+  const song = { seconds: 24, bars, sections: [section(0, 8), section(8, 16), section(16, 24)] } as any, road = roadOf(song), at = (time: number, of = road) => of.turn[Math.round(time * 10)];
+  assert.ok(at(3) * at(11) < 0 && at(11) * at(19) < 0); assert.ok(Math.abs(at(10)) > 0.02);
+  for (let index = 1; index < road.turn.length; index++) assert.ok(Math.abs(road.turn[index] - road.turn[index - 1]) < 0.012, 'no jolt');
+  // Played live, a scene that has just begun must not bend road that is already in sight.
+  const live = roadOf({ ...song, live: true }), before = roadOf({ ...song, seconds: 9, sections: [section(0, 8)], live: true });
+  for (let time = 8; time < 13; time += 0.5) assert.ok(Math.abs(at(time, live) - at(time, before)) < 1e-6);
+});

@@ -42,6 +42,9 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox
+      # And it needs something to play sound on.
+      - if: matrix.part.name == 'firefox'
+        run: sudo apt-get install -y pulseaudio && pulseaudio --start --exit-idle-time=-1 && pactl load-module module-null-sink
       # Firefox draws WebGL only with a screen to draw on, so there is a pretend one.
       # Pictures of every look are taken for a branch about how something looks, and by hand.
       - if: ${{ !matrix.part.pictures || contains(github.head_ref, 'look') || github.event_name == 'workflow_dispatch' }}
