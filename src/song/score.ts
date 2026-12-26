@@ -35,6 +35,8 @@ export interface Score {
   beats: number[];
   low: number;
   high: number;
+  // Set while the song is still being played, when nobody knows how long it will be.
+  live?: boolean;
 }
 
 const FAMILIES: Record<string, DrumFamily> = { kick: 'kick', snare: 'snare', clap: 'snare', closedHH: 'hat', openHH: 'hat', snare2: 'tom', ride: 'tom', crash: 'cymbal' };

@@ -294,3 +294,6 @@ if (projector) {
   frame();
   document.documentElement.dataset.ready = 'true';
 }
+// A link to another song, opened in the tab this one is in.
+addEventListener('hashchange', () => { const next = wanted(location.hash); if (next && `${next.kind}=${next.value}` !== opened.link) void open(openLink(location.hash)); });
+export {};

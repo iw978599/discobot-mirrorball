@@ -203,7 +203,7 @@ export class Stage {
     gl.disable(gl.BLEND);
     const lay = this.full(ground, this.picture), set = (name: string, value: number) => gl.uniform1f(this.at(ground!, name), value);
     gl.uniform2f(this.at(ground, 'uView'), view.w, view.h);
-    set('uTime', time); set('uBeat', frame.beat); set('uBar', frame.bar); set('uProgress', time / Math.max(1, score.seconds));
+    set('uTime', time); set('uBeat', frame.beat); set('uBar', frame.bar); set('uProgress', score.live ? 0.5 - 0.5 * Math.cos(time / 90) : time / Math.max(1, score.seconds));
     set('uKick', frame.pulse('kick')); set('uSnare', frame.pulse('snare')); set('uHat', frame.pulse('hat', 14));
     for (const [name, color] of [['uBack', frame.colors.back], ['uDeep', frame.colors.deep], ['uInk', frame.colors.ink], ['uHit', frame.colors.hit]] as const) gl.uniform3f(this.at(ground, name), ...(color as [number, number, number]));
     gl.uniform3fv(this.at(ground, 'uLane'), frame.colors.lanes.flatMap(color => [...color]));

@@ -88,3 +88,13 @@ progress { flex: 1; height: 14px; accent-color: var(--rose); }
   aside { overflow: visible; padding-inline: 16px; }
   [role=tablist] { position: static; margin-inline: -16px; padding-inline: 16px; }
 }
+
+/* Live: in Discobot's rack, and in a window of its own. */
+#app.live { display: grid; grid-template-columns: none; grid-template-rows: minmax(0, 1fr) auto; background: #000; }
+.live-picture { min-height: 0; overflow: hidden; color: #fff; }
+.live-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 3px; padding: 6px; background: var(--silver); }
+.live-bar button, .live-bar select { width: auto; min-height: 36px; margin: 0; padding: 5px 11px; font-size: 14px; }
+.live-bar .main { margin-left: auto; }
+.live-word { margin: 0 8px; }
+.live.screen { grid-template-rows: 1fr; }
+.live-full { position: fixed; right: 16px; bottom: 16px; }
