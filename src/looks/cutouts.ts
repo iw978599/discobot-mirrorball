@@ -14,7 +14,7 @@ function page(p: Painter, f: Frame, number: number, slide: number) {
   const start = score.bars[Math.min(score.bars.length - 1, number * PAGE)], end = score.bars[Math.min(score.bars.length - 1, (number + 1) * PAGE)];
   if (!(end > start)) return;
   const section = score.sections.find(item => start < item.end - 1e-6) ?? score.sections[0];
-  const tint = f.lane(((section?.index ?? 0) + number) % 4), sheet = number % 2 ? mix(f.colors.back, f.colors.deep, 0.55) : f.colors.back;
+  const tint = f.lane([4, 3, 2][((section?.index ?? 0) + number) % 3]), sheet = number % 2 ? mix(f.colors.back, f.colors.deep, 0.55) : f.colors.back;
   if (slide !== 0) p.box(dx + 0.03, dy - 0.02, view.w, view.h, 0, [0, 0, 0], 0.25, 0.06);
   p.box(dx, dy, view.w, view.h, 0, sheet);
   const at = (along: number, across: number) => (wide ? { x: (along - 0.5) * columns * cell + dx, y: (across - 0.5) * (rows - 1) * cell + dy } : { x: (across - 0.5) * (rows - 1) * cell + dx, y: -(along - 0.5) * columns * cell + dy });
