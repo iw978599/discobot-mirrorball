@@ -78,3 +78,22 @@ test('opens a project file, a published song and says what is wrong with a bad l
   await expect(status(page)).toContainText('That is not a link to a song');
   await expect(page.getByRole('heading', { name: 'Published', exact: true })).toBeVisible();
 });
+
+test('takes a finished mix from another tab, with its own sound', async ({ page, context }) => {
+  const id = '0123456789abcdef', other = await context.newPage();
+  await other.goto('./icon.svg');
+  await other.evaluate(id => {
+    // Two seconds of a tone as a WAV: any sound a browser can read will do.
+    const rate = 44100, count = rate * 2, data = new DataView(new ArrayBuffer(44 + count * 2)), text = (at: number, word: string) => [...word].forEach((letter, index) => data.setUint8(at + index, letter.charCodeAt(0)));
+    text(0, 'RIFF'); data.setUint32(4, 36 + count * 2, true); text(8, 'WAVEfmt '); data.setUint32(16, 16, true); data.setUint16(20, 1, true); data.setUint16(22, 1, true); data.setUint32(24, rate, true); data.setUint32(28, rate * 2, true); data.setUint16(32, 2, true); data.setUint16(34, 16, true); text(36, 'data'); data.setUint32(40, count * 2, true);
+    for (let index = 0; index < count; index++) data.setInt16(44 + index * 2, Math.sin(index / 20) * 9000, true);
+    const channel = new BroadcastChannel(`mirrorball-mix-${id}`);
+    channel.onmessage = ({ data: message }) => { if (message.type === 'ready') channel.postMessage({ type: 'mix', sound: new Blob([data.buffer]), score: { title: 'Two Songs', seconds: 2, tempo: 120, lanes: [{ name: 'Bass', low: 40, high: 50, count: 1 }], notes: [{ start: 0, end: 1, midi: 45, lane: 0, velocity: 1 }], hits: [], bars: [0, 2], beats: [0, 0.5, 1, 1.5], sections: [{ start: 0, name: 'First' }, { start: 1, name: 'Second' }] } }); };
+  }, id);
+  const errors = await opened(page, `#mix=${id}`);
+  await page.getByRole('tab', { name: 'Song' }).click();
+  await expect(page.getByRole('heading', { name: 'Two Songs' })).toBeVisible();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});

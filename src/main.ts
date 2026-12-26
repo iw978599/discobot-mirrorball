@@ -8,6 +8,7 @@ import { scoreOf } from './song/score';
 import { DEMO_SONGS } from './song/open';
 import { keptProjects, openDemo, openFile, openKept, openLink, wanted, type Opened } from './song/sources';
 import { renderSound } from './song/sound';
+import { mixId, openMix } from './song/mix';
 import { Projector, TAIL, showLength, type Show } from './show';
 import { Player } from './player';
 import { Strip } from './strip';
@@ -64,13 +65,15 @@ async function open(getting: Promise<Opened>) {
   try {
     const next = await getting;
     if (mine !== turn) return;
-    const score = scoreOf(next.project);
+    const score = next.made?.score ?? scoreOf(next.project);
     if (!score.notes.length && !score.hits.length) throw new Error('This song has no notes in it yet.');
-    player.pause(); player.sound = null; player.offset = 0; preparing = null; ownSound = false;
+    player.pause(); player.sound = next.made?.sound ?? null; player.offset = next.made?.lead ?? 0; preparing = null; ownSound = false;
     opened = next;
     show = { ...show, score, words: { ...show.words, title: next.project.name, by: next.by ?? '' } };
     titleField.value = show.words.title; byField.value = show.words.by;
-    player.seek(0); say(''); refresh(); void player.play(0).then(paintPlay);
+    player.seek(0); say(''); refresh();
+    // A mix has its sound already, and a tab that has just opened may not start any by itself.
+    if (next.made) paintPlay(); else void player.play(0).then(paintPlay);
   } catch (cause) { if (mine === turn) problem(cause); }
 }
 
@@ -276,7 +279,7 @@ new ResizeObserver(fit).observe(stageBox);
   },
 };
 
-const start = new URLSearchParams(location.hash.slice(1)), palette = PALETTES.find(item => item.id === start.get('colours'));
+const mix = mixId(location.hash), start = new URLSearchParams(location.hash.slice(1)), palette = PALETTES.find(item => item.id === start.get('colours'));
 const look = lookOf(start.get('look'));
 shape = SHAPES.find(item => item.id === start.get('shape')) ?? SHAPES[0];
 ownColours = !palette;
@@ -292,11 +295,12 @@ if (projector) {
   await Promise.all([document.fonts.load('400 40px Shrikhand'), document.fonts.load('600 20px "Hanken Grotesk Variable"')]).catch(() => {});
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   refresh();
-  if (first && !(first.kind === 'demo' && first.value === 'silver-satellite')) await open(openLink(`#${first.kind}=${first.value}`));
+  if (mix) await open(openMix(mix));
+  else if (first && !(first.kind === 'demo' && first.value === 'silver-satellite')) await open(openLink(`#${first.kind}=${first.value}`));
   else if (still) player.seek(Math.min(20, show.score.seconds * 0.3)); else void player.play(0);
   frame();
   document.documentElement.dataset.ready = 'true';
 }
 // A link to another song, opened in the tab this one is in.
-addEventListener('hashchange', () => { const next = wanted(location.hash); if (next && `${next.kind}=${next.value}` !== opened.link) void open(openLink(location.hash)); });
+addEventListener('hashchange', () => { const from = mixId(location.hash); if (from) { void open(openMix(from)); return; } const next = wanted(location.hash); if (next && `${next.kind}=${next.value}` !== opened.link) void open(openLink(location.hash)); });
 export {};

@@ -4,10 +4,12 @@ import { songsApi } from '@app/services/account';
 import { decodeShare } from '@app/services/shareLink';
 import { MAX_PROJECT_FILE_BYTES, readEmbeddedSamples } from '@app/services/projectSamples';
 import { DEMO_SONGS, demoSong, readSong } from './open';
+import type { Score } from './score';
 
 // A song and how it got here. `link` is what goes in this page's address to open the same song again;
-// a file or a project of this browser has none, because nothing is uploaded.
-export interface Opened { project: ProjectState; samples: SampleRecord[]; by?: string; link?: string }
+// a file or a project of this browser has none, because nothing is uploaded. `made` is for what comes with its
+// notes and its sound worked out already: a mix.
+export interface Opened { project: ProjectState; samples: SampleRecord[]; by?: string; link?: string; made?: { score: Score; sound: AudioBuffer; lead: number } }
 
 export async function openDemo(id: string): Promise<Opened> { return { project: demoSong(id), samples: [], link: `demo=${id}` }; }
 export async function openFile(file: File): Promise<Opened> {
