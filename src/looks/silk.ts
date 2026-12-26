@@ -1,6 +1,7 @@
 import type { Look } from './look';
 import { chance, clamp, onceFor, type Frame } from '../draw/frame';
 import { mix } from '../draw/color';
+import { SHAPE } from '../draw/painter';
 
 // Each lane is a band of silk drawn through its melody. Where it goes is worked out once for a song: at
 // every moment, the middle of the notes nearest it and how much is being played.
@@ -41,21 +42,27 @@ export const silk: Look = {
     return c + uHit * uKick * 0.012;
   }`,
   paint(p, f) {
-    const { view, time, score } = f, all = paths(f), strands = 16, now = view.w * 0.3, speed = 0.36, pieces = Math.round(46 * view.w), kick = f.pulse('kick', 4), snare = f.pulse('snare', 5);
+    const { view, time, score } = f, all = paths(f), strands = 14, now = view.w * 0.3, speed = 0.36, pieces = Math.round(46 * view.w), kick = f.pulse('kick', 4), snare = f.pulse('snare', 5);
     const add = f.colors.light ? 0 : 0.85;
     all.forEach((path, lane) => {
       const color = f.lane(lane), shift = lane * 1.7, read = (list: Float32Array, at: number) => { const place = clamp(at * RATE, 0, list.length - 1), low = Math.floor(place), high = Math.min(list.length - 1, low + 1); return list[low] + (list[high] - list[low]) * (place - low); };
-      const lastX: number[] = [], lastY: number[] = [];
+      let lastX = 0, last: number[] = [];
       for (let piece = 0; piece <= pieces; piece++) {
         const x = -view.w - 0.05 + piece / pieces * (view.w * 2 + 0.1), at = time + (x - now) / speed;
         const height = read(path.height, Math.max(0, at)), full = at < 0 ? 0 : read(path.full, at), heard = x <= now ? 1 : Math.exp(-(x - now) * 2.4), close = Math.exp(-(((x - now) / 0.3) ** 2));
         const middle = (height - 0.5) * view.h * 1.25 + Math.sin(x * 1.3 + time * 0.35 + shift) * 0.06 + (lane - (all.length - 1) / 2) * 0.05, wide = 0.012 + (0.05 + 0.075 * full) * (1 + close * (0.35 * kick + 0.2 * snare));
+        const points: number[] = [], lights: number[] = [];
         for (let strand = 0; strand < strands; strand++) {
           const across = strand / (strands - 1) * 2 - 1, fold = Math.sin(across * 2.2 + x * 1.9 - time * 0.5 + shift) * 0.75 + across * 0.35, y = middle + fold * wide + Math.sin(x * 5 + across * 3 + time) * 0.006;
           const thin = Math.abs(Math.cos(across * 2.2 + x * 1.9 - time * 0.5 + shift));
-          if (piece > 0) p.line(lastX[strand], lastY[strand], x, y, 0.0022 + 0.0085 * thin, mix(color, f.colors.ink, 0.3 * close * full), (0.1 + 0.4 * full + 0.35 * close * full) * heard * (f.colors.light ? 0.8 : 0.52), 0.0015, add);
-          lastX[strand] = x; lastY[strand] = y;
+          points.push(y); lights.push(1 - thin);
         }
+        // The cloth between two threads, a slip at a time: brightest where it folds towards the light.
+        if (piece > 0) for (let strand = 0; strand < strands - 1; strand++) {
+          const left = (last[strand] + last[strand + 1]) / 2, right = (points[strand] + points[strand + 1]) / 2, tall = Math.abs(last[strand + 1] - last[strand] + points[strand + 1] - points[strand]) / 4, sheen = (lights[strand] + lights[strand + 1]) / 2;
+          p.quad((lastX + x) / 2, (left + right) / 2, (x - lastX) / 2, (right - left) / 2, 0, Math.max(0.0012, tall), SHAPE.box, 0, 0, mix(color, f.colors.ink, 0.35 * sheen ** 3 + 0.2 * close * full), (0.13 + 0.6 * sheen ** 2) * (0.35 + 0.65 * full + 0.3 * close * full) * heard * (f.colors.light ? 0.85 : 0.62), add);
+        }
+        lastX = x; last = points;
       }
       // A bead of light where the tune is.
       const full = read(path.full, time), y = (read(path.height, time) - 0.5) * view.h * 1.25 + Math.sin(now * 1.3 + time * 0.35 + shift) * 0.06 + (lane - (all.length - 1) / 2) * 0.05;

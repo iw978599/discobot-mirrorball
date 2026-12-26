@@ -189,13 +189,13 @@ export class Stage {
   }
 
   // Draws one moment. `words`, when given, is a canvas of lettering laid over the picture.
-  draw(score: Score, time: number, look: Look, palette: Palette, words: HTMLCanvasElement | OffscreenCanvas | null = null, wordsChanged: unknown = words, fade = 1) {
+  draw(score: Score, time: number, look: Look, palette: Palette, words: HTMLCanvasElement | OffscreenCanvas | null = null, wordsChanged: unknown = words, fade = 1, calm = false) {
     const { gl, painter } = this, { width, height } = this.canvas;
     if (gl.isContextLost()) return;
     this.fit(width, height);
     if (this.measured?.score !== score) this.measured = { score, longest: longestOf(score) };
     const short = Math.min(width, height), view: View = { w: width / short, h: height / short };
-    const frame = new Frame(score, time, view, colorsOf(palette), this.measured.longest);
+    const frame = new Frame(score, time, view, colorsOf(palette), this.measured.longest, calm);
     painter.begin();
     look.paint(painter, frame);
 
@@ -222,7 +222,7 @@ export class Stage {
       gl.disable(gl.BLEND);
     }
 
-    const film = frame.colors.light ? 0 : look.film ?? 1, glow = (look.glow ?? 0.6) * (frame.colors.light ? 0.15 : 1);
+    const film = frame.colors.light ? 0 : look.film ?? 1, glow = (look.glow ?? 0.6) * (frame.colors.light ? 0.15 : 1) * (calm ? 0.6 : 1);
     let source = this.picture!;
     this.chain.forEach((level, index) => {
       const run = this.full(this.down, level, source.texture);

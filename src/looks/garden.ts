@@ -48,13 +48,13 @@ export const garden: Look = {
       p.quad(x, base + 0.05, wide, 0, 0, 0.2 + 0.24 * chance(hill, 3), SHAPE.half, 0, 0, mix(f.colors.deep, leaf, 0.22 + 0.2 * chance(hill, 4)), 1);
     }
     // The ground takes its scene's colour, bed by bed.
-    const depth = view.h - Math.abs(base) + 0.1, soil = mix(leaf, f.colors.light ? f.colors.deep : f.colors.back, 0.18);
+    const depth = view.h - Math.abs(base) + 0.1, soil = mix(mix(rgb('#5fa34f'), f.colors.lanes[4], 0.08), f.colors.light ? f.colors.ink : f.colors.back, f.colors.light ? 0.18 : 0.5);
     p.box(0, base - depth / 2, view.w + 0.1, depth / 2 + 0.004, 0, soil);
     for (const section of score.sections) {
       const left = Math.max(-view.w - 0.1, place(section.start)), right = Math.min(view.w + 0.1, place(section.end));
       if (right <= left) continue;
       const color = section.color && SCENE_HEX[section.color] ? rgb(SCENE_HEX[section.color]) : f.lane(section.index);
-      p.box((left + right) / 2, base - depth / 2, (right - left) / 2 - 0.006, depth / 2 + 0.004, 0, mix(soil, color, 0.16));
+      p.box((left + right) / 2, base - depth / 2, (right - left) / 2 - 0.006, depth / 2 + 0.004, 0, mix(soil, color, 0.08));
     }
     const hits = f.hits(time - back, time + 1e-6), notes = f.notes(time - back, time + 1e-6);
     for (const hit of hits) {

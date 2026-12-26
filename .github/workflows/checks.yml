@@ -27,7 +27,7 @@ jobs:
       fail-fast: false
       matrix:
         part:
-          - { name: desktop, run: app --project=desktop }
+          - { name: desktop, run: app live --project=desktop }
           - { name: phone, run: app --project=phone }
           - { name: video, run: video --project=desktop }
           - { name: page-pictures, run: pictures -g page, pictures: true }

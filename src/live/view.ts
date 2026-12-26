@@ -17,6 +17,7 @@ function read(value: unknown): Settings {
   return { look: lookOf(typeof input.look === 'string' ? input.look : null).id, colours: PALETTES.some(palette => palette.id === input.colours) ? input.colours as string : null };
 }
 
+const still = matchMedia('(prefers-reduced-motion: reduce)');
 function picture(song: () => LiveSong, settings: () => Settings, box: HTMLElement) {
   const canvas = h('canvas', { class: 'picture', role: 'img', 'aria-label': 'The music, drawn as it is played' });
   box.append(canvas);
@@ -27,7 +28,7 @@ function picture(song: () => LiveSong, settings: () => Settings, box: HTMLElemen
   const frame = () => {
     requestAnimationFrame(frame);
     const time = song().at(wallNow()), now = settings(), look = lookOf(now.look), palette = PALETTES.find(item => item.id === (now.colours ?? look.palette))!;
-    const show: Show = { score: song().score(time), look, palette, words: { title: '', by: '', showTitle: false, showScenes: false } };
+    const show: Show = { score: song().score(time), look, palette, words: { title: '', by: '', showTitle: false, showScenes: false }, calm: still.matches };
     projector.draw(show, time, { words: false, fades: false });
   };
   frame();
