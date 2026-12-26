@@ -1,0 +1,38 @@
+name: Checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with: { submodules: true, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with: { submodules: true, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+        env:
+          # Pictures of every look, for a branch that is about how something looks.
+          PICTURES: ${{ (contains(github.head_ref, 'look') || github.event_name == 'workflow_dispatch') && '1' || '' }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: results, path: test-results, retention-days: 7, if-no-files-found: ignore }
