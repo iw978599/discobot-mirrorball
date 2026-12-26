@@ -79,7 +79,7 @@ export const mirrorball: Look = {
       const lit = strengthOf(note, time, 2.2) * (0.4 + 0.6 * note.velocity);
       if (lit < 0.02) continue;
       const row = Math.round(3 + f.height(note.midi) * (ROWS - 7)), step = Math.PI * 2 / COLUMNS[row], lat = -Math.PI / 2 + (row + 0.5) * TILE;
-      const aimed = (chance(note.index, 3) - 0.5) * 1.9 - starts[note.index], lon = Math.round(aimed / step) * step + angle, nz = Math.cos(lat) * Math.cos(lon);
+      const aimed = (chance(note.seed, 3) - 0.5) * 1.9 - starts[note.index], lon = Math.round(aimed / step) * step + angle, nz = Math.cos(lat) * Math.cos(lon);
       if (nz < 0.03) continue;
       const x = cx + Math.cos(lat) * Math.sin(lon) * size, y = cy + Math.sin(lat) * size, color = f.lane(note.lane);
       p.quad(x, y, Math.cos(lon) * half, 0, -Math.sin(lat) * Math.sin(lon) * half, Math.cos(lat) * half, SHAPE.box, half * 0.08, 0, mix(scale(color, 2.6), f.colors.ink, 0.25 * lit), clamp(lit * 1.3));
@@ -88,7 +88,7 @@ export const mirrorball: Look = {
     // A glint for every hat.
     for (const hit of f.hits(time - 0.4, time + 1e-6)) {
       if (hit.family !== 'hat' && hit.family !== 'cymbal') continue;
-      const age = time - hit.time, big = hit.family === 'cymbal' ? 2.2 : 1, turn = chance(hit.index, 7) * 6.28, out = Math.sqrt(chance(hit.index, 8)) * size * 0.85, alive = Math.exp(-age * 11 / big) * hit.strength;
+      const age = time - hit.time, big = hit.family === 'cymbal' ? 2.2 : 1, turn = chance(hit.seed, 7) * 6.28, out = Math.sqrt(chance(hit.seed, 8)) * size * 0.85, alive = Math.exp(-age * 11 / big) * hit.strength;
       p.turned(cx + Math.cos(turn) * out, cy + Math.sin(turn) * out, 0.11 * big * alive + 0.02, 0.11 * big * alive + 0.02, 0.2, SHAPE.star, 0.42, 0.002, scale(f.colors.hit, 1.6), alive, 1);
     }
   },

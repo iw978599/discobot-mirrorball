@@ -59,7 +59,7 @@ export const drive: Look = {
         const l = put(-1.45, 1.62, z), r = put(1.45, 1.62, z);
         p.line(l.x, l.y, r.x, r.y, 0.02 * l.k, f.colors.hit, near * (0.12 + 0.88 * flash), 0.004, 0.6);
       } else if (hit.family === 'hat') for (const side of [-1, 1]) { const at = put(side * 1.02, 0.05, z); p.disc(at.x, at.y, 0.012 * at.k, f.lane(4), near * (0.35 + 0.65 * flash), 0.002, 0.8); }
-      else { const at = put((chance(hit.index, 1) - 0.5) * 3, 1.9, z); p.glow(at.x, at.y, 0.25 * at.k * (0.4 + flash), f.colors.hit, near * (0.2 + 0.8 * flash)); }
+      else { const at = put((chance(hit.seed, 1) - 0.5) * 3, 1.9, z); p.glow(at.x, at.y, 0.25 * at.k * (0.4 + flash), f.colors.hit, near * (0.2 + 0.8 * flash)); }
     }
     // The traffic: one streak a note, as long as it lasts.
     const coming = f.notes(time - 12, time + (FAR - NOW) / PACE);

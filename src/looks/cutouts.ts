@@ -30,12 +30,12 @@ function page(p: Painter, f: Frame, number: number, slide: number) {
     if (hit.family === 'snare') { const middle = at(along, 0.5), w = cell * 0.045 * grown; if (wide) p.box(middle.x, middle.y, w, short * 1.1, 0, f.colors.ink, 0.9); else p.box(middle.x, middle.y, short * 1.1, w, 0, f.colors.ink, 0.9); }
     else if (hit.family === 'hat') { const spot = at(along, 1.03); p.disc(spot.x, spot.y, cell * 0.075 * grown * (0.5 + 0.5 * hit.strength), f.colors.ink); }
     else if (hit.family === 'kick') { const spot = at(along, -0.03); p.turned(spot.x, spot.y, cell * 0.2 * grown, cell * 0.2 * grown, 0, SHAPE.half, 0, 0, f.colors.ink, 1); }
-    else { const spot = at(along, 0.02 + 0.96 * chance(hit.index, 2)); p.turned(spot.x, spot.y, cell * 0.22 * grown, cell * 0.22 * grown, chance(hit.index, 3) * 3, SHAPE.star, 0.55, 0, f.colors.ink, 1); }
+    else { const spot = at(along, 0.02 + 0.96 * chance(hit.seed, 2)); p.turned(spot.x, spot.y, cell * 0.22 * grown, cell * 0.22 * grown, chance(hit.seed, 3) * 3, SHAPE.star, 0.55, 0, f.colors.ink, 1); }
   }
   for (const note of f.notes(start, Math.min(end, time + 1e-6))) {
     if (note.start >= end - 1e-6) continue;
     const along = Math.round((note.start - start) / (end - start) * columns * 2) / (columns * 2), across = Math.round(f.height(note.midi) * (rows - 1)) / (rows - 1), spot = at(along, across), age = time - note.start, grown = spring(age, 12);
-    const color = f.lane(note.lane), s = cell * (0.36 + 0.2 * note.velocity) * grown, turn = Math.floor(chance(note.index, 1) * 4) * Math.PI / 2, settle = (1 - ease(age * 5)) * 0.5, cells = (note.end - note.start) / (end - start) * columns;
+    const color = f.lane(note.lane), s = cell * (0.36 + 0.2 * note.velocity) * grown, turn = Math.floor(chance(note.seed, 1) * 4) * Math.PI / 2, settle = (1 - ease(age * 5)) * 0.5, cells = (note.end - note.start) / (end - start) * columns;
     const shape = note.lane % 5, shade = 0.02 * grown;
     const cut = (x: number, y: number, tone: typeof color, alpha: number, soft: number) => {
       if (shape === 0) p.turned(x, y, s, s, turn + settle, SHAPE.quarter, 0, soft, tone, alpha);

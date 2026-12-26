@@ -14,8 +14,9 @@ import { noteNameToMidi } from '@app/utils/midiExport';
 // A song as things that happen at times: what every look draws from. Nothing here knows about
 // pictures, and nothing in a look knows about Discobot's steps, scenes or swing.
 
-export interface Note { start: number; end: number; midi: number; velocity: number; lane: number; index: number }
-export interface Hit { time: number; row: DrumRow; family: DrumFamily; strength: number; index: number }
+// `index` is where it is in its list; `seed` is its own for good, for whatever a look varies from one to the next.
+export interface Note { start: number; end: number; midi: number; velocity: number; lane: number; index: number; seed: number }
+export interface Hit { time: number; row: DrumRow; family: DrumFamily; strength: number; index: number; seed: number }
 export interface Section { start: number; end: number; name: string; color?: string; sceneId: string; index: number; bars: number }
 export interface Lane { id: number; name: string; low: number; high: number; count: number }
 export type DrumFamily = 'kick' | 'snare' | 'hat' | 'tom' | 'cymbal' | 'perc';
@@ -74,7 +75,7 @@ export function scoreOf(project: ProjectState): Score {
           const midi = noteNameToMidi(played.note);
           if (midi === null) continue;
           const start = when(index) + late + played.offset;
-          found.push({ start, end: start + played.duration, midi, velocity: step.velocity, lane, index: 0 });
+          found.push({ start, end: start + played.duration, midi, velocity: step.velocity, lane, index: 0, seed: 0 });
         }
       });
     });
@@ -84,15 +85,15 @@ export function scoreOf(project: ProjectState): Score {
     notes.push(...found);
   }
   notes.sort((a, b) => a.start - b.start || a.lane - b.lane || a.midi - b.midi);
-  notes.forEach((note, index) => { note.index = index; });
+  notes.forEach((note, index) => { note.index = note.seed = index; });
 
   const hits = drumHits({
     tempo, bars, drumState: heardDrums(project.drumState, project.drumKitMix), drumKitId: project.selectedDrumKitId,
     drumMasterVolume: 1, drumSwing: project.drumSwing, drumSwingGrid: project.drumSwingGrid,
   }, bars.length, whole)
-    .map((hit): Hit => ({ time: hit.time, row: hit.instrument, family: familyOf(hit.instrument), strength: Math.max(0, Math.min(1, hit.velocity)) * (0.4 + 0.6 * Math.min(1, hit.settings.volume * 1.4)), index: 0 }))
+    .map((hit): Hit => ({ time: hit.time, row: hit.instrument, family: familyOf(hit.instrument), strength: Math.max(0, Math.min(1, hit.velocity)) * (0.4 + 0.6 * Math.min(1, hit.settings.volume * 1.4)), index: 0, seed: 0 }))
     .sort((a, b) => a.time - b.time);
-  hits.forEach((hit, index) => { hit.index = index; });
+  hits.forEach((hit, index) => { hit.index = hit.seed = index; });
 
   const sections: Section[] = [];
   let bar = 0;

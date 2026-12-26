@@ -59,7 +59,7 @@ export const garden: Look = {
     const hits = f.hits(time - back, time + 1e-6), notes = f.notes(time - back, time + 1e-6);
     for (const hit of hits) {
       const x = place(hit.time), age = time - hit.time, grown = spring(age, 11);
-      if (hit.family === 'kick') p.quad(x, base + 0.055 * grown, 0.09, 0, 0, 0.06 * grown * (0.6 + 0.4 * hit.strength), SHAPE.half, 0, 0, mix(leaf, f.colors.deep, 0.15 + 0.2 * chance(hit.index, 5)), 1);
+      if (hit.family === 'kick') p.quad(x, base + 0.055 * grown, 0.09, 0, 0, 0.06 * grown * (0.6 + 0.4 * hit.strength), SHAPE.half, 0, 0, mix(leaf, f.colors.deep, 0.15 + 0.2 * chance(hit.seed, 5)), 1);
       else if (hit.family === 'snare' || hit.family === 'tom' || hit.family === 'perc') for (let blade = -3; blade <= 3; blade++) p.turned(x + blade * 0.012, base + 0.06 * grown, 0.075 * grown, 0.007, 1.57 - blade * 0.13 + wind(x) * 0.08, SHAPE.petal, 0, 0, mix(leaf, f.colors.lanes[1], 0.25), 1);
     }
     // Back rows first, so a lane's flowers stand behind the next lane's.
@@ -68,19 +68,19 @@ export const garden: Look = {
       const near = 1 - lane / rows * 0.42, color = f.lane(lane), foot = base + 0.05 * (lane / rows) - 0.012 * (rows - lane);
       for (const note of notes) {
         if (note.lane !== lane) continue;
-        const age = time - note.start, x = place(note.start) + (chance(note.index, 1) - 0.5) * 0.05;
-        const tall = (0.2 + f.height(note.midi) * Math.min(1.12, view.h * 1.02) + chance(note.index, 2) * 0.05) * near, grown = spring(age, 6), sway = wind(x + lane) * 0.035 * tall + (chance(note.index, 6) - 0.5) * 0.09;
+        const age = time - note.start, x = place(note.start) + (chance(note.seed, 1) - 0.5) * 0.05;
+        const tall = (0.2 + f.height(note.midi) * Math.min(1.12, view.h * 1.02) + chance(note.seed, 2) * 0.05) * near, grown = spring(age, 6), sway = wind(x + lane) * 0.035 * tall + (chance(note.seed, 6) - 0.5) * 0.09;
         const topX = x + sway * grown, topY = foot + tall * grown, stem = mix(leaf, color, 0.12), midX = x + sway * 0.3 * grown, midY = foot + tall * 0.55 * grown;
         p.line(x, foot, midX, midY, 0.0075 * near, stem); p.line(midX, midY, topX, topY, 0.0065 * near, stem);
-        if (tall > 0.3) { const side = chance(note.index, 9) > 0.5 ? 1 : -1, l = 0.055 * near * ease(age * 3 - 0.3); if (l > 0.004) p.turned(midX + side * l * 0.8, midY - 0.02 + l * 0.4, l, l * 0.34, side > 0 ? 0.5 : 2.64, SHAPE.petal, 0, 0, stem, 1); }
+        if (tall > 0.3) { const side = chance(note.seed, 9) > 0.5 ? 1 : -1, l = 0.055 * near * ease(age * 3 - 0.3); if (l > 0.004) p.turned(midX + side * l * 0.8, midY - 0.02 + l * 0.4, l, l * 0.34, side > 0 ? 0.5 : 2.64, SHAPE.petal, 0, 0, stem, 1); }
         const size = (0.034 + 0.034 * note.velocity + 0.02 * clamp((note.end - note.start) / 2)) * near * 1.35, ring = time < note.end ? 1 + 0.12 * Math.sin(age * 22) * Math.exp(-age * 3) : 1;
-        flower(p, lane % 5, topX, topY, size * ring, chance(note.index, 4) * 6.28 + sway, color, f.colors.light ? mix(f.colors.back, [1, 1, 1], 0.6) : f.colors.ink, spring(age - 0.07, 9), ease(age));
+        flower(p, lane % 5, topX, topY, size * ring, chance(note.seed, 4) * 6.28 + sway, color, f.colors.light ? mix(f.colors.back, [1, 1, 1], 0.6) : f.colors.ink, spring(age - 0.07, 9), ease(age));
       }
     }
     // The hats are seeds let go into the air.
     for (const hit of f.hits(time - 5, time + 1e-6)) {
       if (hit.family !== 'hat' && hit.family !== 'cymbal') continue;
-      const age = time - hit.time, x = place(hit.time) + age * (0.1 + 0.1 * chance(hit.index, 1)), y = base + 0.1 + Math.sqrt(age) * (0.3 + 0.45 * chance(hit.index, 2)) + Math.sin(age * 2 + hit.index) * 0.03;
+      const age = time - hit.time, x = place(hit.time) + age * (0.1 + 0.1 * chance(hit.seed, 1)), y = base + 0.1 + Math.sqrt(age) * (0.3 + 0.45 * chance(hit.seed, 2)) + Math.sin(age * 2 + hit.seed) * 0.03;
       p.disc(x, y, (hit.family === 'cymbal' ? 0.012 : 0.0055) * (0.6 + 0.4 * hit.strength), f.colors.light ? mix(f.colors.back, [1, 1, 1], 0.7) : f.colors.hit, clamp((5 - age) / 2) * 0.85);
     }
   },

@@ -19,9 +19,21 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+  # Side by side, each on a machine of its own.
   browser:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - { name: desktop, run: app --project=desktop }
+          - { name: phone, run: app --project=phone }
+          - { name: video, run: video --project=desktop }
+          - { name: page-pictures, run: pictures -g page, pictures: true }
+          - { name: looks-1, run: pictures -g looks --project=desktop, pictures: true, of: 'mirrorball,garden,silk' }
+          - { name: looks-2, run: pictures -g looks --project=desktop, pictures: true, of: 'record,drive,tiles' }
+          - { name: looks-3, run: pictures -g looks --project=desktop, pictures: true, of: 'cutouts,bulbs' }
     steps:
       - uses: actions/checkout@v6
         with: { submodules: true, persist-credentials: false }
@@ -29,10 +41,12 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:browser
+      # Pictures of every look are taken for a branch about how something looks, and by hand.
+      - if: ${{ !matrix.part.pictures || contains(github.head_ref, 'look') || github.event_name == 'workflow_dispatch' }}
+        run: npm run test:browser -- ${{ matrix.part.run }}
         env:
-          # Pictures of every look, for a branch that is about how something looks.
-          PICTURES: ${{ (contains(github.head_ref, 'look') || github.event_name == 'workflow_dispatch') && '1' || '' }}
+          PICTURES: ${{ matrix.part.pictures && '1' || '' }}
+          PICTURES_OF: ${{ matrix.part.of }}
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: results, path: test-results, retention-days: 7, if-no-files-found: ignore }
+        with: { name: 'results-${{ matrix.part.name }}', path: test-results, retention-days: 7, if-no-files-found: ignore }
