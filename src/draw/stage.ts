@@ -3,6 +3,7 @@ import { Frame, longestOf, type View } from './frame';
 import { colorsOf, type Palette } from './color';
 import type { Score } from '../song/score';
 import type { Look } from '../looks/look';
+import { STRAIGHT, CLEAR, isClear, within, type Camera, type Lens } from './lens';
 
 // The one thing that touches WebGL. It draws a look's ground, then its shapes, into light, spreads
 // the brightest of it (bloom) and develops the result like film.
@@ -10,7 +11,7 @@ import type { Look } from '../looks/look';
 const SHAPES_VERTEX = `#version 300 es
 layout(location=0) in vec2 corner;
 layout(location=1) in vec2 at; layout(location=2) in vec4 axes; layout(location=3) in vec4 kind; layout(location=4) in vec4 tint;
-uniform vec2 uView; uniform float uPixel;
+uniform vec2 uView; uniform float uPixel; uniform vec4 uCamera;
 out vec2 vAt; flat out vec2 vHalf; flat out vec4 vKind; flat out vec4 vTint;
 void main() {
   float lu = max(length(axes.xy), 1e-5), lv = max(length(axes.zw), 1e-5);
@@ -18,7 +19,8 @@ void main() {
   vec2 grown = vec2(1.0 + pad / lu, 1.0 + pad / lv);
   vec2 c = corner * grown;
   vAt = c * vec2(lu, lv); vHalf = vec2(lu, lv); vKind = kind; vTint = tint;
-  gl_Position = vec4((at + axes.xy * c.x + axes.zw * c.y) / uView, 0.0, 1.0);
+  vec2 q = at + axes.xy * c.x + axes.zw * c.y - uCamera.zw;
+  gl_Position = vec4(vec2(uCamera.x * q.x - uCamera.y * q.y, uCamera.y * q.x + uCamera.x * q.y) / uView, 0.0, 1.0);
 }`;
 const SHAPES_FRAGMENT = `#version 300 es
 precision highp float;
@@ -54,12 +56,42 @@ layout(location=0) in vec2 corner; out vec2 vUv; void main() { vUv = corner * 0.
 const GROUND_HEAD = `#version 300 es
 precision highp float;
 in vec2 vUv; out vec4 color;
-uniform vec2 uView; uniform float uTime, uBeat, uBar, uKick, uSnare, uHat, uProgress; uniform vec3 uBack, uDeep, uInk, uHit; uniform vec3 uLane[5]; uniform float uLevel[5];
+uniform vec2 uView; uniform float uTime, uBeat, uBar, uKick, uSnare, uHat, uProgress, uEnergy, uBuild, uMode, uWas, uInto, uChapter; uniform vec4 uCamera; uniform vec3 uBack, uDeep, uInk, uHit; uniform vec3 uLane[5]; uniform float uLevel[5];
+// How much of one of the look's settings there is now.
+float is(float kind) { return (abs(uMode - kind) < 0.5 ? uInto : 0.0) + (abs(uWas - kind) < 0.5 ? 1.0 - uInto : 0.0); }
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
 float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + 17.1; a *= 0.5; } return s; }
 `;
 const PLAIN_GROUND = 'vec3 ground(vec2 p) { return uBack; }';
+// What is done to the finished picture, before its light spreads. It knows nothing of the frame before, so a moment
+// always looks the same: an echo is the same picture, larger, and not an older one.
+const LENS = `#version 300 es
+precision highp float; in vec2 vUv; out vec4 color; uniform sampler2D uFrom; uniform vec2 uView;
+uniform float uTime, uFolds, uFold, uFoldTurn, uSwirl, uMelt, uEcho, uEchoTurn, uSplit, uHue, uShock, uShockAt, uLight; uniform vec3 uGrade;
+vec2 inside(vec2 p) { vec2 uv = p / uView * 0.5 + 0.5; return 1.0 - abs(mod(uv, 2.0) - 1.0); }
+vec2 turn(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * p.x + c * p.y); }
+vec3 hued(vec3 c, float a) { float k = cos(a), s = sin(a) * 0.57735; return max(c * k + (c.brg - c.gbr) * s + (c.r + c.g + c.b) / 3.0 * (1.0 - k), 0.0); }
+void main() {
+  vec2 p = (vUv * 2.0 - 1.0) * uView; float r = length(p);
+  if (uShock > 0.001) { float d = r - uShockAt; p -= p / max(r, 0.05) * uShock * exp(-d * d * 28.0); }
+  if (uFold > 0.001) {
+    float part = 6.2831853 / uFolds, a = atan(p.y, p.x) + uFoldTurn; a = abs(mod(a, part) - part * 0.5) + uFoldTurn * 0.35;
+    p = mix(p, vec2(cos(a), sin(a)) * length(p), uFold);
+  }
+  p = turn(p, uSwirl * exp(-r * 1.3));
+  p += uMelt * vec2(sin(p.y * 3.1 + uTime * 1.3 + sin(p.x * 2.3 - uTime * 0.7)), sin(p.x * 2.7 - uTime * 1.1 + sin(p.y * 2.1 + uTime * 0.9)));
+  vec3 c = uSplit > 0.0003 ? vec3(texture(uFrom, inside(p * (1.0 + uSplit))).r, texture(uFrom, inside(p)).g, texture(uFrom, inside(p * (1.0 - uSplit))).b) : texture(uFrom, inside(p)).rgb;
+  if (uEcho > 0.001) {
+    float left = uEcho;
+    for (int i = 1; i <= 5; i++) {
+      p = turn(p, uEchoTurn) * 0.84; vec3 e = hued(texture(uFrom, inside(p)).rgb, float(i) * 0.3);
+      c = uLight > 0.5 ? min(c, mix(vec3(1.0), e, left)) : max(c, e * left); left *= 0.72;
+    }
+  }
+  if (abs(uHue) > 0.001) c = hued(c, uHue);
+  color = vec4(c * uGrade, 1.0);
+}`;
 const DOWN = `#version 300 es
 precision highp float; in vec2 vUv; out vec4 color; uniform sampler2D uFrom; uniform vec2 uStep; uniform float uKnee;
 void main() {
@@ -98,11 +130,11 @@ interface Target { texture: WebGLTexture; buffer: WebGLFramebuffer; w: number; h
 
 export class Stage {
   private gl: WebGL2RenderingContext;
-  private shapes!: WebGLProgram; private down!: WebGLProgram; private up!: WebGLProgram; private develop!: WebGLProgram;
+  private shapes!: WebGLProgram; private down!: WebGLProgram; private up!: WebGLProgram; private bend!: WebGLProgram; private develop!: WebGLProgram;
   private grounds = new Map<string, WebGLProgram>();
   private places = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
   private corners!: WebGLBuffer; private instances!: WebGLBuffer; private fullArray!: WebGLVertexArrayObject; private shapeArray!: WebGLVertexArrayObject;
-  private picture: Target | null = null; private chain: Target[] = [];
+  private picture: Target | null = null; private bent: Target | null = null; private chain: Target[] = [];
   private words!: WebGLTexture; private wordsAre: unknown = null;
   private room = 0; private half = false;
   private measured: { score: Score; longest: number } | null = null;
@@ -115,7 +147,7 @@ export class Stage {
     this.make();
     // A browser may take the graphics away (a sleeping laptop, a driver starting over) and give them back.
     canvas.addEventListener('webglcontextlost', event => event.preventDefault());
-    canvas.addEventListener('webglcontextrestored', () => { this.grounds.clear(); this.places.clear(); this.picture = null; this.chain = []; this.wordsAre = null; this.room = 0; this.make(); });
+    canvas.addEventListener('webglcontextrestored', () => { this.grounds.clear(); this.places.clear(); this.picture = this.bent = null; this.chain = []; this.wordsAre = null; this.room = 0; this.make(); });
   }
 
   private make() {
@@ -123,7 +155,7 @@ export class Stage {
     this.half = Boolean(gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'));
     gl.getExtension('OES_texture_float_linear');
     this.shapes = this.program(SHAPES_VERTEX, SHAPES_FRAGMENT);
-    this.down = this.program(FULL_VERTEX, DOWN); this.up = this.program(FULL_VERTEX, UP); this.develop = this.program(FULL_VERTEX, DEVELOP);
+    this.down = this.program(FULL_VERTEX, DOWN); this.up = this.program(FULL_VERTEX, UP); this.bend = this.program(FULL_VERTEX, LENS); this.develop = this.program(FULL_VERTEX, DEVELOP);
     this.corners = gl.createBuffer()!; this.instances = gl.createBuffer()!;
     gl.bindBuffer(gl.ARRAY_BUFFER, this.corners);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
@@ -174,8 +206,8 @@ export class Stage {
   private fit(w: number, h: number) {
     if (this.picture?.w === w && this.picture.h === h) return;
     const { gl } = this;
-    for (const old of [this.picture, ...this.chain]) if (old) { gl.deleteTexture(old.texture); gl.deleteFramebuffer(old.buffer); }
-    this.picture = this.target(w, h);
+    for (const old of [this.picture, this.bent, ...this.chain]) if (old) { gl.deleteTexture(old.texture); gl.deleteFramebuffer(old.buffer); }
+    this.picture = this.target(w, h); this.bent = null;
     this.chain = [];
     for (let level = 1; level <= LEVELS; level++) this.chain.push(this.target(Math.max(1, w >> level), Math.max(1, h >> level)));
   }
@@ -196,14 +228,17 @@ export class Stage {
     if (this.measured?.score !== score) this.measured = { score, longest: longestOf(score) };
     const short = Math.min(width, height), view: View = { w: width / short, h: height / short };
     const frame = new Frame(score, time, view, colorsOf(palette), this.measured.longest, calm);
+    const camera: Camera = within({ ...STRAIGHT, ...look.camera?.(frame) }, view), lens: Lens = { ...CLEAR, ...look.lens?.(frame) }, eye = [Math.cos(camera.turn) * camera.zoom, Math.sin(camera.turn) * camera.zoom, camera.x, camera.y] as const;
     painter.begin();
     look.paint(painter, frame);
 
     let ground = this.grounds.get(look.id);
-    if (!ground) { ground = this.program(FULL_VERTEX, `${GROUND_HEAD}${look.ground ?? PLAIN_GROUND}\nvoid main() { color = vec4(max(ground((vUv * 2.0 - 1.0) * uView), 0.0), 1.0); }`); this.grounds.set(look.id, ground); }
+    if (!ground) { ground = this.program(FULL_VERTEX, `${GROUND_HEAD}${look.ground ?? PLAIN_GROUND}\nvoid main() { vec2 p = (vUv * 2.0 - 1.0) * uView, e = uCamera.xy / dot(uCamera.xy, uCamera.xy); color = vec4(max(ground(vec2(e.x * p.x + e.y * p.y, e.x * p.y - e.y * p.x) + uCamera.zw), 0.0), 1.0); }`); this.grounds.set(look.id, ground); }
     gl.disable(gl.BLEND);
     const lay = this.full(ground, this.picture), set = (name: string, value: number) => gl.uniform1f(this.at(ground!, name), value);
     gl.uniform2f(this.at(ground, 'uView'), view.w, view.h);
+    const kinds = frame.kinds(look.modes ?? 1);
+    gl.uniform4f(this.at(ground, 'uCamera'), ...eye); set('uEnergy', frame.energy); set('uBuild', frame.build); set('uMode', kinds.now); set('uWas', kinds.was); set('uInto', kinds.into); set('uChapter', frame.chapter);
     set('uTime', time); set('uBeat', frame.beat); set('uBar', frame.bar); set('uProgress', score.live ? 0.5 - 0.5 * Math.cos(time / 90) : time / Math.max(1, score.seconds));
     set('uKick', frame.pulse('kick')); set('uSnare', frame.pulse('snare')); set('uHat', frame.pulse('hat', 14));
     for (const [name, color] of [['uBack', frame.colors.back], ['uDeep', frame.colors.deep], ['uInk', frame.colors.ink], ['uHit', frame.colors.hit]] as const) gl.uniform3f(this.at(ground, name), ...(color as [number, number, number]));
@@ -216,7 +251,7 @@ export class Stage {
       gl.useProgram(this.shapes); gl.bindVertexArray(this.shapeArray); gl.bindBuffer(gl.ARRAY_BUFFER, this.instances);
       if (this.room < painter.data.byteLength) { this.room = painter.data.byteLength; gl.bufferData(gl.ARRAY_BUFFER, this.room, gl.DYNAMIC_DRAW); }
       gl.bufferSubData(gl.ARRAY_BUFFER, 0, painter.data, 0, painter.count * FLOATS);
-      gl.uniform2f(this.at(this.shapes, 'uView'), view.w, view.h); gl.uniform1f(this.at(this.shapes, 'uPixel'), 2 / short);
+      gl.uniform2f(this.at(this.shapes, 'uView'), view.w, view.h); gl.uniform1f(this.at(this.shapes, 'uPixel'), 2 / short / camera.zoom); gl.uniform4f(this.at(this.shapes, 'uCamera'), ...eye);
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, painter.count);
       gl.disable(gl.BLEND);
@@ -224,6 +259,15 @@ export class Stage {
 
     const film = frame.colors.light ? 0 : look.film ?? 1, glow = (look.glow ?? 0.6) * (frame.colors.light ? 0.15 : 1) * (calm ? 0.6 : 1);
     let source = this.picture!;
+    if (!isClear(lens)) {
+      this.bent ??= this.target(width, height);
+      const run = this.full(this.bend, this.bent, source.texture), give = (name: string, value: number) => gl.uniform1f(this.at(this.bend, name), value);
+      gl.uniform2f(this.at(this.bend, 'uView'), view.w, view.h); gl.uniform3f(this.at(this.bend, 'uGrade'), ...(lens.grade as [number, number, number]));
+      give('uTime', time); give('uFolds', lens.folds); give('uFold', lens.fold); give('uFoldTurn', lens.foldTurn); give('uSwirl', lens.swirl); give('uMelt', lens.melt); give('uEcho', lens.echo); give('uEchoTurn', lens.echoTurn);
+      give('uSplit', lens.split); give('uHue', lens.hue); give('uShock', lens.shock); give('uShockAt', lens.shockAt); give('uLight', frame.colors.light ? 1 : 0);
+      run(); source = this.bent;
+    }
+    const shown = source;
     this.chain.forEach((level, index) => {
       const run = this.full(this.down, level, source.texture);
       gl.uniform2f(this.at(this.down, 'uStep'), 0.5 / source.w, 0.5 / source.h); gl.uniform1f(this.at(this.down, 'uKnee'), index === 0 ? 0.55 : 0);
@@ -248,7 +292,7 @@ export class Stage {
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
       this.wordsAre = null;
     }
-    const show = this.full(this.develop, null, this.picture!.texture), put = (name: string, value: number) => gl.uniform1f(this.at(this.develop, name), value);
+    const show = this.full(this.develop, null, shown.texture), put = (name: string, value: number) => gl.uniform1f(this.at(this.develop, name), value);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, this.chain[0].texture);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, this.words);
     gl.uniform1i(this.at(this.develop, 'uPicture'), 0); gl.uniform1i(this.at(this.develop, 'uBloom'), 1); gl.uniform1i(this.at(this.develop, 'uWords'), 2);

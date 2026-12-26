@@ -30,18 +30,89 @@ export function placeIn(starts: number[], time: number): number {
 
 const startOf = (note: Note) => note.start, timeOf = (hit: Hit) => hit.time;
 
+// How busy the music is at a moment, from 0 to 1: every note and hit near it counts, the nearest most. A finished song
+// is measured against itself, so its quietest part is quiet and its fullest is full; a live one only knows the past.
+function busy(score: Score, time: number): number {
+  const ahead = score.live ? 0.001 : 1.5, behind = 3; let sum = 0;
+  const add = (at: number, weight: number) => { const away = at - time; sum += weight * (away < 0 ? 1 + away / behind : 1 - away / ahead); };
+  for (let at = from(score.notes, time - behind, startOf); at < score.notes.length && score.notes[at].start < time + ahead; at++) add(score.notes[at].start, 0.3 + 0.7 * score.notes[at].velocity);
+  for (let at = from(score.hits, time - behind, timeOf); at < score.hits.length && score.hits[at].time < time + ahead; at++) add(score.hits[at].time, score.hits[at].strength * (score.hits[at].family === 'hat' ? 0.5 : 1.2));
+  return 1 - Math.exp(-sum / (score.live ? 14 : 20));
+}
+export function energyAt(score: Score, time: number): number {
+  if (score.live) return busy(score, time);
+  const { low, high } = onceFor(score, 'busy', () => {
+    const all: number[] = []; for (let at = 0; at < score.seconds; at += 1) all.push(busy(score, at)); all.sort((a, b) => a - b);
+    return { low: all[Math.floor(all.length * 0.05)] ?? 0, high: all[Math.floor(all.length * 0.95)] ?? 1 };
+  });
+  const now = busy(score, time); return clamp(0.35 * now + 0.65 * (high - low < 0.05 ? now : clamp((now - low) / (high - low))));
+}
+
+// A song in chapters: each scene is one, and a long scene has a new one every eight bars. Whatever a look can be, it is
+// something else in the next chapter. Live, where nobody knows the scenes, a chapter is eight bars.
+const CHAPTER = 8;
+export function chaptersOf(score: Score): number[] {
+  return onceFor(score, 'chapters', () => {
+    const starts = [0], add = (time: number) => { if (time - starts[starts.length - 1] > 3.5 && time < score.seconds - 2) starts.push(time); };
+    if (!score.sections.length) { for (let bar = CHAPTER; bar < score.bars.length; bar += CHAPTER) add(score.bars[bar]); return starts; }
+    for (const section of score.sections) {
+      add(section.start); const first = from(score.bars, section.start - 1e-6, item => item), last = from(score.bars, section.end - 1e-6, item => item);
+      for (let bar = first + CHAPTER; bar <= last - 4; bar += CHAPTER) add(score.bars[bar]);
+    }
+    return starts;
+  });
+}
+// A number of a song's own, so that two songs do not go through things in the same order.
+export const ownOf = (score: Score) => (score.live ? 0 : onceFor(score, 'own', () => Math.floor(chance(Math.round(score.seconds * 100) + score.notes.length, score.hits.length) * 1e6)));
+// Which of `count` kinds a chapter is. Every kind comes round once before any comes again, never the same twice running,
+// and a song always opens with the first.
+export function kindOf(number: number, count: number, own = 0): number {
+  const order = (block: number) => {
+    const list = Array.from({ length: count }, (_, at) => at);
+    for (let at = count - 1; at > 0; at--) { const other = Math.floor(chance(block * 37 + at, 900 + count + own) * (at + 1)); [list[at], list[other]] = [list[other], list[at]]; }
+    if (block === 0) { list.splice(list.indexOf(0), 1); list.unshift(0); }
+    return list;
+  };
+  if (count < 2) return 0;
+  const block = Math.floor(number / count), list = order(block);
+  if (block > 0 && count > 2 && list[0] === order(block - 1)[count - 1]) [list[0], list[1]] = [list[1], list[0]];
+  return list[number % count];
+}
+export interface Kinds { now: number; was: number; into: number; is(kind: number): number; since(kind: number): number }
+
 export interface View { w: number; h: number }
 // One moment of a song. Everything a look may ask is here, and depends only on the song and the time.
 export class Frame {
   readonly beat: number;
   readonly bar: number;
   readonly section: Section | undefined;
+  // The chapter this is (see chaptersOf), when it began and ends, and how far through it is, from 0 to 1.
+  readonly chapter: number;
+  readonly began: number;
+  readonly until: number;
+  readonly through: number;
+  // How busy the music is.
+  readonly energy: number;
   // How long the longest note is, so a search for what is sounding knows how far back to look.
   constructor(readonly score: Score, readonly time: number, readonly view: View, readonly colors: Colors, private readonly longest: number, readonly calm = false) {
     this.beat = placeIn(score.beats, time);
     this.bar = placeIn(score.bars, time);
     this.section = score.sections.find(section => time < section.end) ?? score.sections[score.sections.length - 1];
+    const starts = chaptersOf(score); this.chapter = Math.max(0, from(starts, time + 1e-9, item => item) - 1);
+    this.began = starts[this.chapter]; this.until = starts[this.chapter + 1] ?? Math.max(score.seconds, this.began + 1);
+    this.through = clamp((time - this.began) / (this.until - this.began)); this.energy = energyAt(score, time);
   }
+  // What this chapter is of a look's `count` kinds, and what the one before it was while the two change over.
+  // `is(kind)` is how much of a kind there is now: they always add up to 1.
+  // `since(kind)` is the chapter that kind belongs to, for whatever is picked by chapter and must hold until it has gone.
+  kinds(count: number, over = 1.6): Kinds {
+    const now = kindOf(this.chapter, count, ownOf(this.score)), was = this.chapter ? kindOf(this.chapter - 1, count, ownOf(this.score)) : now, into = this.chapter ? ease((this.time - this.began) / (this.calm ? over * 1.8 : over)) : 1;
+    return { now, was, into, is: kind => (kind === now ? into : 0) + (kind === was ? 1 - into : 0), since: kind => (kind !== now && kind === was ? this.chapter - 1 : this.chapter) };
+  }
+  // The chapter as a number that slides to the next instead of jumping.
+  get turning() { return this.chapter ? this.chapter - 1 + ease((this.time - this.began) / 3) : 0; }
+  // Counts up through the last bar or so before a new chapter: something is about to happen.
+  get build() { return this.until >= this.score.seconds ? 0 : clamp(1 - (this.until - this.time) / 2) ** 2; }
   // Notes that start in a stretch of time.
   notes(start: number, end: number): Note[] { return this.score.notes.slice(from(this.score.notes, start, startOf), from(this.score.notes, end, startOf)); }
   hits(start: number, end: number): Hit[] { return this.score.hits.slice(from(this.score.hits, start, timeOf), from(this.score.hits, end, timeOf)); }

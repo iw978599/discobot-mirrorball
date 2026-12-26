@@ -42,7 +42,7 @@ sends `mix`, this page says `taken`. `src/song/mix.ts` checks every number of it
 ## Softer flashes
 
 `Show.calm` (the page's Softer Flashes, `soft=1` in the address, on at first for anyone whose device asks for
-less motion) makes `frame.pulse` swell instead of jump and turns the glow down. A look gets it for nothing as
+less motion) makes `frame.pulse` swell instead of jump, turns the glow down, halves the camera's moves and leaves out rings and parted colours. A look gets it for nothing as
 long as it takes its flashes from `frame.pulse`.
 
 ## Writing a look
@@ -52,6 +52,21 @@ the picture is `0,0`, y goes up, and the shorter side is 2 long, so a look works
 `frame.view` how far the edges are. `frame.sounding()` is what is heard now, `frame.pulse('kick')` how
 strongly the kick is still felt, and `frame.lane(note.lane)` that synth's colour. A branch with `look` in its
 name has pictures of every look taken on GitHub, in the run's `results` artifact.
+
+## Keeping it from getting samey
+
+A song is divided into chapters (`chaptersOf`: each scene, and every eight bars of a long one; live, every eight bars).
+
+- A look says how many `modes` it has. `f.kinds(modes)` says which one this chapter is and which it is changing from:
+  `is(kind)` is how much of a kind there is now, in `paint` and in the ground alike, so one runs into the next. Every
+  kind comes round once before any comes again, in an order of the song's own.
+- `f.energy` is how busy the music is, measured against the rest of the song, and `f.build` rises just before a new chapter.
+- `camera` says where the look is seen from. `moves(f)` in `src/draw/lens.ts` is a slow move, a new one each chapter.
+  Shapes are drawn through it, so going close stays sharp, and it is never let see past the picture's edge.
+- `lens` is what is done to the finished picture: folds, swirl, melting, echoes, parted colours, a ring going out.
+  An echo is the same picture larger, never an older one, so any moment can still be drawn by itself.
+
+Take whatever is picked by chapter from `since(kind)`, not `f.chapter`, or it jumps while its kind is still fading.
 
 ## Moving Discobot on
 
