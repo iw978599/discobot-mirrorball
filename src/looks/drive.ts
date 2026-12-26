@@ -16,10 +16,10 @@ export function roadOf(score: Score): Road {
   const later = score.live ? (FAR - NOW) / PACE : 0, starts: number[] = [];
   for (const section of score.sections) { const inside = score.bars.filter(bar => bar >= section.start - 1e-6 && bar < section.end - 1e-6); starts.push(section.start + later); for (let bar = 8; bar < inside.length - 3; bar += 8) starts.push(inside[bar] + later); }
   const count = Math.ceil((score.seconds + later + 12) / STEP) + 1, turn = new Float32Array(count), way = new Float32Array(count);
-  const bend = (index: number, time: number) => (index < 0 ? 0 : (index % 2 ? 1 : -1) * (0.026 + 0.018 * chance(index, 77)) * (0.35 + 0.65 * Math.exp(-(time - starts[index]) / 5)));
+  const bend = (index: number, time: number) => (index < 0 ? 0 : (index % 2 ? 1 : -1) * (0.075 + 0.04 * chance(index, 77)) * (0.42 + 0.58 * Math.exp(-(time - starts[index]) / 6)));
   for (let at = 0, index = -1; at < count; at++) {
     const time = at * STEP; while (index + 1 < starts.length && starts[index + 1] <= time) index++;
-    const into = index < 0 ? 1 : ease((time - starts[index]) / 1.6);
+    const into = index < 0 ? 1 : ease((time - starts[index]) / 2.4);
     turn[at] = bend(index, time) * into + bend(index - 1, time) * (1 - into); way[at] = at ? way[at - 1] + turn[at] * PACE * STEP : 0;
   }
   return { turn, way };
@@ -53,10 +53,10 @@ export const drive: Look = {
     }
     for (let star = 0; star < STARS; star++) {
       const x = round(chance(star, 301) * wide), y = horizon + view.h * (0.2 + 0.74 * chance(star, 302)), big = 0.0022 + 0.0026 * chance(star, 303) ** 3, lit = shine[star], color = lit > 0.02 ? mix(f.colors.ink, f.lane(tint[star]), Math.min(1, lit * 3)) : f.colors.ink;
-      p.disc(x, y, big * (1 + 1.6 * lit), color, clamp(0.28 + 0.2 * Math.sin(time * 1.3 + star * 2.1) + lit), 0.0015, 0.9 * lit);
+      p.disc(x, y, big * (1 + 2.6 * lit), color, clamp(0.28 + 0.2 * Math.sin(time * 1.3 + star * 2.1) + lit), 0.0015, 0.9 * lit);
       if (lit < 0.05) continue;
-      p.glow(x, y, 0.03 + 0.06 * lit, color, 0.75 * lit);
-      if (sharp[star]) { const arm = 0.012 + 0.045 * lit; p.line(x - arm, y, x + arm, y, 0.0022, color, lit, 0.002, 0.6); p.line(x, y - arm, x, y + arm, 0.0022, color, lit, 0.002, 0.6); }
+      p.glow(x, y, 0.05 + 0.12 * lit, color, 0.9 * lit);
+      if (sharp[star]) { const arm = 0.016 + 0.075 * lit; p.line(x - arm, y, x + arm, y, 0.0032, color, lit, 0.002, 0.8); p.line(x, y - arm, x, y + arm, 0.0032, color, lit, 0.002, 0.8); }
     }
     // The town ahead: one tower for each half tone the song uses, lit while it sounds.
     const span = score.high - score.low + 1, levels = new Float32Array(span), whose = new Int8Array(span);
