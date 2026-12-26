@@ -17,8 +17,11 @@ the note and the lamp that lights is the synth that is playing.
 ## Live, in Discobot's rack
 
 Mirrorball can also be a guest in Discobot's rack: it listens to every lane and drum and draws them as
-they are played, and opens in a window of its own for a projector or a second screen. Discobot only loads
-a page from its own site if it is on its list, and Mirrorball is not on it yet.
+they are played, and opens in a window of its own for a projector or a second screen. In Discobot, choose
+Add Guest and then Mirrorball.
+
+A whole mix made in [Segue](https://github.com/iw978599/discobot-segue) can be drawn too, with Watch in
+Mirrorball there.
 
 ## Working on it
 
