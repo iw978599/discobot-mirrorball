@@ -19,6 +19,26 @@ a song ──► score.ts ──► a Score: notes, hits, scenes, bars, each at 
 - **`src/song/sources.ts`** is every way a song gets in. Reading this browser's Discobot projects works
   because both pages are on one site; that store is only ever read.
 
+## Live, beside Discobot
+
+`src/start.ts` picks one of three pages: the site, the frame a Discobot rack holds (when the page is inside
+another), or a second window (`#screen=` and 16 hex digits).
+
+- **`src/live/guest.ts`** speaks Discobot's guest protocol (`docs/GUEST_PROTOCOL.md` there). It asks to
+  listen to every lane and drum, sends no sound, and keeps its look and colours in the project as its settings.
+- **`src/live/liveSong.ts`** makes a `Score` out of notes as they arrive, with `live` set because nobody
+  knows how long it will be. It forgets what no look shows any longer. The looks do not know the difference.
+- **`src/live/view.ts`** is the picture. The second window is opened by the frame and told everything over a
+  `BroadcastChannel` named by the 16 digits, so it can go on a projector while the rack stays on the laptop.
+
+Notes arrive a little before they are heard, with the time they will be, so the picture is on the beat.
+
+## Softer flashes
+
+`Show.calm` (the page's Softer Flashes, `soft=1` in the address, on at first for anyone whose device asks for
+less motion) makes `frame.pulse` swell instead of jump and turns the glow down. A look gets it for nothing as
+long as it takes its flashes from `frame.pulse`.
+
 ## Writing a look
 
 Copy the shortest one (`cutouts.ts`), give it an `id`, and add it to `src/looks/index.ts`. The middle of
