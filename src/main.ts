@@ -273,7 +273,7 @@ new ResizeObserver(fit).observe(stageBox);
 // For the picture tests: one moment, drawn at a size, as a PNG.
 (window as any).mirrorball = {
   // The middle of each chapter, by which of `count` settings a look is in there: the first of each.
-  settings(count: number) { const starts = chaptersOf(show.score), found: number[] = []; starts.forEach((start, at) => { const kind = kindOf(at, count, ownOf(show.score)); found[kind] ??= start + 0.55 * ((starts[at + 1] ?? show.score.seconds) - start); }); return found; },
+  settings(count: number) { const starts = chaptersOf(show.score), found: number[] = []; starts.forEach((start, at) => { const kind = kindOf(at, count, ownOf(show.score)); found[kind] ??= start + 0.7 * ((starts[at + 1] ?? show.score.seconds) - start); }); return found; },
   still(time: number, width: number, height: number) {
     const paper = h('canvas', { width, height });
     new Projector(paper).draw(show, time, { fades: false });

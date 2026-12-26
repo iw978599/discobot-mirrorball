@@ -41,12 +41,12 @@ export const drive: Look = {
     float horizon = uView.y * 0.08, up = (p.y - horizon) / uView.y;
     vec3 sky = mix(mix(uDeep, uLane[1], 0.22) * 1.1, uBack * 0.7, smoothstep(0.0, 0.6, up)); sky += uLane[4] * 0.10 * exp(-up * 9.0);
     float air = uTime * 0.12, sway = p.x * 1.1 + 0.5 * sin(p.x * 1.7 + air * 2.0) + noise(vec2(p.x * 2.0, air * 3.0)) * 0.9, curtain = pow(0.5 + 0.5 * sin(sway * 5.0 + air * 3.0), 3.0);
-    sky += mix(uLane[3], uLane[2], clamp(up * 1.6, 0.0, 1.0)) * curtain * smoothstep(0.05, 0.3, up) * smoothstep(1.0, 0.35, up) * (0.10 + 0.55 * is(4.0) * (0.5 + 0.8 * uEnergy));
+    sky += mix(vec3(0.05, 0.75, 0.42), mix(uLane[1], uLane[4], 0.5), clamp(up * 1.5 - 0.1, 0.0, 1.0)) * curtain * smoothstep(0.05, 0.3, up) * smoothstep(1.0, 0.35, up) * (0.05 + 0.55 * is(4.0) * (0.5 + 0.8 * uEnergy));
     float peak = 0.10 + 0.34 * is(4.0) * fbm(vec2(p.x * 1.6 + uChapter * 7.0, 2.0)); if (up < peak * step(0.01, is(4.0))) sky = mix(uDeep, uBack, 0.7) * (0.32 + 0.5 * smoothstep(peak - 0.05, peak, up) * uEnergy);
-    sky = mix(sky, uBack * 0.05, is(1.0) * 0.94); sky += (uLane[0] * 0.30 * exp(-up * 4.0) + uLane[3] * 0.12) * is(5.0);
+    sky = mix(sky, uBack * 0.05, is(1.0) * 0.94); sky += (uLane[4] * 0.30 * exp(-up * 4.0) + uLane[1] * 0.05) * is(5.0);
     float d = max(horizon - p.y, 0.0005); vec3 road = mix(uDeep * 0.42, uBack * 0.30, smoothstep(0.0, 0.4, d)); road *= 0.8 + 0.4 * noise(vec2(p.x / d * 3.0, 1.0 / d * 0.6 + uTime * 6.0));
-    float wet = is(2.0) * smoothstep(0.35, 1.1, -p.x * 0.9 / (d + 0.12)); road = mix(road, uDeep * 0.5 + uInk * 0.35 * pow(noise(vec2(p.x * 9.0, p.y * 90.0 + uTime * 2.0)), 4.0), wet);
-    road = mix(road, (uLane[0] * 0.10 + uLane[3] * 0.08) * (0.6 + 0.4 * noise(vec2(p.x * 8.0, p.y * 30.0))), is(5.0) * 0.8);
+    float wet = is(2.0) * smoothstep(0.35, 1.1, -p.x * 0.9 / (d + 0.12)); road = mix(road, uDeep * 0.5 + uInk * 0.2 * pow(noise(vec2(p.x * 9.0, p.y * 90.0 + uTime * 2.0)), 4.0), wet);
+    road = mix(road, (uLane[4] * 0.045 + uLane[1] * 0.025) * (0.6 + 0.4 * noise(vec2(p.x * 8.0, p.y * 30.0))), is(5.0) * 0.8);
     for (int i = 0; i < 5; i++) road += uLane[i] * uLevel[i] * 0.012 / (0.12 + d);
     return p.y > horizon ? sky : road;
   }`,
@@ -54,7 +54,7 @@ export const drive: Look = {
     const road = roads(f.score), bank = read(road.turn, f.time + 0.5) * -0.9, move = moves(f, { far: 0.1, lean: 0.03, punch: 0.012 });
     return { ...move, turn: move.turn * 0.5 + bank * (f.calm ? 0.35 : 1) + (f.calm ? 0 : 0.004 * Math.sin(f.time * 9) * f.energy), y: move.y - 0.05 };
   },
-  lens: f => { const { is } = f.kinds(PLACES), calm = f.calm ? 0.4 : 1; return { ...knocks(f, { split: 0.007, shock: 0.06 }), echo: calm * (0.5 * is(TUNNEL) + 0.4 * is(NEON) + 0.3 * f.energy ** 2), hue: calm * (0.35 * Math.sin(f.turning * 2.1) + 0.5 * is(NEON) * Math.sin(f.bar * 0.8)) }; },
+  lens: f => { const { is } = f.kinds(PLACES), calm = f.calm ? 0.4 : 1; return { ...knocks(f, { split: 0.007, shock: 0.06 }), echo: calm * (0.5 * is(TUNNEL) + 0.25 * is(NEON) + 0.2 * f.energy ** 2 * (is(CITY) + is(FOREST))), hue: calm * (0.35 * Math.sin(f.turning * 2.1) + 0.5 * is(NEON) * Math.sin(f.bar * 0.8)) }; },
   paint(p, f) {
     const { view, time, score } = f, horizon = view.h * 0.08, eye = 0.52, lens = 0.95 * Math.min(1.15, 0.8 + view.w * 0.25);
     const road = roads(score), { is } = f.kinds(PLACES), calm = f.calm ? 0.45 : 1, rise = Math.sin(f.bar * 0.23) * 0.004 + Math.sin(f.bar * 0.61) * 0.0075 * calm * (0.35 + 0.65 * (is(PASS) + is(COAST) + is(FOREST)));
@@ -157,9 +157,9 @@ export const drive: Look = {
           for (let side = 1; side <= 10; side++) { const a = Math.PI * (1 - side / 10), to = put(Math.cos(a) * 1.5, Math.sin(a) ** 0.7 * 1.75, z); p.line(last.x, last.y, to.x, to.y, 0.2 * to.k, scale(f.colors.back, 0.3), near * 0.35, 0.05 * to.k); p.line(last.x, last.y, to.x, to.y, (part ? 0.018 : 0.034) * to.k, color, near * clamp(lit), 0.003, 0.6); last = to; }
           if (part === 0) { const top = put(0, 1.7, z); p.glow(top.x, top.y, 0.6 * top.k, color, near * 0.3 * lit); }
         } else if (place === FOREST) for (const side of [-1, 1]) {
-          const out = side * (1.45 + 1.6 * chance(id, side + 41)), tall = 1.1 + 1.3 * chance(id, side + 43), foot = put(out, 0, z), sway = Math.sin(time * 1.4 + id) * 0.03, dark = mix(scale(f.colors.deep, 0.35), tone, 0.05 + 0.5 * passing + 0.16 * f.pulse('kick', 5));
+          const out = side * (1.45 + 1.6 * chance(id, side + 41)), tall = 1.1 + 1.3 * chance(id, side + 43), foot = put(out, 0, z), sway = Math.sin(time * 1.4 + id) * 0.03, dark = mix(scale(f.colors.deep, 0.35), tone, 0.05 + 0.2 * passing + 0.12 * f.pulse('kick', 5));
           p.line(foot.x, foot.y, foot.x, foot.y + 0.4 * tall * foot.k, 0.07 * foot.k, scale(dark, 0.6), near);
-          for (let tier = 0; tier < 4; tier++) { const w = (0.52 - tier * 0.105) * foot.k * tall * 0.6; p.turned(foot.x + sway * tier * foot.k, foot.y + (0.42 + tier * 0.2) * tall * foot.k, w, w * 1.05, sway * tier, SHAPE.polygon, 3, 0.002, scale(dark, 0.75 + 0.16 * tier), near); }
+          for (let tier = 0; tier < 4; tier++) { const w = (0.52 - tier * 0.105) * foot.k * tall * 0.6; p.turned(foot.x + sway * tier * foot.k, foot.y + (0.42 + tier * 0.2) * tall * foot.k, w, w * 1.05, Math.PI + sway * tier, SHAPE.polygon, 3, 0.002, scale(dark, 0.75 + 0.16 * tier), near); }
           if (chance(id, side + 45) > 0.55) { const fly = put(out - side * 0.5, 0.35 + 0.5 * chance(id, 47) + 0.12 * Math.sin(time * 2 + id), z); p.glow(fly.x, fly.y, 0.1 * fly.k, f.lane(2), near * (0.35 + 0.5 * Math.sin(time * 3 + id * 1.7) ** 2)); p.disc(fly.x, fly.y, 0.012 * fly.k, f.colors.hit, near, 0.002, 1); }
         } else if (place === COAST && part === 0) {
           // Palms on the land side, a rail and its lamps on the other.
@@ -168,7 +168,7 @@ export const drive: Look = {
           for (let leaf = 0; leaf < 7; leaf++) { const a = leaf / 7 * 6.2832 + 0.3 + Math.sin(time * 1.6 + leaf + id) * 0.07; p.turned(top.x + Math.cos(a) * 0.27 * foot.k, top.y + (Math.sin(a) * 0.2 - 0.04) * foot.k, 0.32 * foot.k, 0.05 * foot.k, Math.atan2(Math.sin(a) * 0.7 - 0.25, Math.cos(a)), SHAPE.petal, 0, 0.002, dark, near); }
           const rail = put(-1.2, 0.3, z), post = put(-1.2, 0, z); p.line(post.x, post.y, rail.x, rail.y, 0.02 * rail.k, scale(f.colors.ink, 0.3), near); p.glow(rail.x, rail.y, 0.12 * rail.k, tone, near * (0.35 + passing)); p.disc(rail.x, rail.y, 0.018 * rail.k, f.colors.hit, near, 0.002, 0.8);
         } else if (place === PASS) for (const side of [-1, 1]) {
-          const foot = put(side * (1.6 + 1.3 * chance(id, side + 51)), 0, z), big = (0.35 + 0.75 * chance(id, side + 53)) * foot.k; p.quad(foot.x, foot.y + big * 0.45, big * 0.8, 0, side * big * 0.25, big * 0.55, SHAPE.polygon, 3, 0.002, mix(scale(f.colors.deep, 0.3), tone, 0.06 + 0.4 * passing), near); p.line(foot.x, foot.y + big * 0.95, foot.x - side * big * 0.35, foot.y + big * 0.15, 0.012 * foot.k, tone, near * (0.22 + 0.6 * passing), 0.003, 0.8);
+          const foot = put(side * (1.6 + 1.3 * chance(id, side + 51)), 0, z), big = (0.35 + 0.75 * chance(id, side + 53)) * foot.k; p.quad(foot.x, foot.y + big * 0.45, big * 0.8, 0, side * big * 0.25, -big * 0.55, SHAPE.polygon, 3, 0.002, mix(scale(f.colors.deep, 0.3), tone, 0.05 + 0.2 * passing), near); p.line(foot.x, foot.y + big * 0.95, foot.x - side * big * 0.35, foot.y + big * 0.15, 0.012 * foot.k, tone, near * (0.22 + 0.6 * passing), 0.003, 0.8);
         } else if (place === NEON && part === 0) {
           // Signs over the road and down both sides of it, a different shape each beat.
           const shape = at % 4, gate = put(0, 1.05, z), lit = 0.5 + 0.5 * f.pulse(at % 2 ? 'snare' : 'kick', 5) + passing, color = turned(tone, f.bar * 0.2), r = 1.55 * gate.k, thick = 0.035 * gate.k;

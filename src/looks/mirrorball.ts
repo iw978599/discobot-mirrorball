@@ -40,7 +40,7 @@ export const mirrorball: Look = {
     const { is } = f.kinds(5), move = moves(f, { far: 0.16, lean: 0.12, punch: 0.02 }), calm = f.calm ? 0.5 : 1, close = is(CLOSE), low = is(FLOOR);
     return { zoom: move.zoom + close * (0.75 + 0.35 * f.through) * calm + 0.2 * low, turn: move.turn + close * 0.16 * Math.sin(f.bar * 0.35) * calm, x: move.x + close * 0.18 * Math.sin(f.bar * 0.5), y: move.y + f.view.h * (0.16 * close + 0.1 * close * Math.cos(f.bar * 0.4) - 0.2 * low) };
   },
-  lens: f => { const { is, since } = f.kinds(5), calm = f.calm ? 0.4 : 1; return { ...knocks(f, { split: 0.008, shock: 0.11 }), folds: chance(since(SKY), 9) > 0.5 ? 6 : 8, fold: 0.85 * is(SKY), foldTurn: f.beat * 0.03 * calm, echo: calm * (0.6 * is(LASERS) + 0.3 * is(SKY) + 0.25 * f.energy ** 2), echoTurn: 0.08 * Math.sin(f.bar * 0.5), swirl: 0.5 * f.build * calm, hue: calm * 0.5 * Math.sin(f.turning * 1.9) }; },
+  lens: f => { const { is, since } = f.kinds(5), calm = f.calm ? 0.4 : 1; return { ...knocks(f, { split: 0.008, shock: 0.11 }), folds: chance(since(SKY), 9) > 0.5 ? 6 : 8, fold: 0.85 * is(SKY), foldTurn: f.beat * 0.03 * calm, echo: calm * (0.22 * is(LASERS) + 0.2 * is(SKY) + 0.08 * f.energy ** 2), echoTurn: 0.08 * Math.sin(f.bar * 0.5), swirl: 0.5 * f.build * calm, hue: calm * 0.5 * Math.sin(f.turning * 1.9) }; },
   paint(p, f) {
     const { view, time, score } = f, cx = 0, { is } = f.kinds(5), lasers = is(LASERS), sky = is(SKY), low = is(FLOOR), cy = view.h * (0.16 + 0.24 * low - 0.16 * sky) + 0.02 * Math.sin(f.beat * 0.4), size = Math.min(0.54, view.w * 0.54) * (1 - 0.3 * low - 0.35 * sky - 0.15 * lasers) * (1 + 0.012 * f.pulse('kick'));
     const angle = turnAt(f.beat), levels = f.levels(2.5), lamps = Math.max(1, score.lanes.length);
@@ -95,7 +95,7 @@ export const mirrorball: Look = {
       let color = mix(scale(f.colors.back, 0.6), mix(f.colors.deep, f.colors.ink, 0.35), room * (0.35 + 0.4 * clamp(ry + 0.4)));
       for (const light of lights) {
         const shine = rx * light.x + ry * light.y + rz * light.z;
-        if (shine > 0.55) color = mix(color, scale(light.color, 1 + 3 * light.level), clamp(((shine - 0.55) / 0.45) ** 3 * (0.35 + light.level)));
+        if (shine > 0.55) color = mix(color, scale(light.color, 1 + 1.5 * light.level), clamp(((shine - 0.55) / 0.45) ** 3 * (0.35 + light.level)));
       }
       const wide = half * (Math.PI * 2 * c / COLUMNS[tile.row]) / TILE;
       p.quad(cx + nx * size, cy + s * size, cl * wide, 0, -s * sl * half, c * half, SHAPE.box, half * 0.08, 0, scale(color, 0.35 + 0.65 * nz), 1);

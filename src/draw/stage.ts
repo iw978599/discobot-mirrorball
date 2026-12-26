@@ -85,7 +85,7 @@ void main() {
   if (uEcho > 0.001) {
     float left = uEcho;
     for (int i = 1; i <= 5; i++) {
-      p = turn(p, uEchoTurn) * 0.84; vec3 e = hued(texture(uFrom, inside(p)).rgb, float(i) * 0.45);
+      p = turn(p, uEchoTurn) * 0.84; vec3 e = hued(texture(uFrom, inside(p)).rgb, float(i) * 0.3);
       c = uLight > 0.5 ? min(c, mix(vec3(1.0), e, left)) : max(c, e * left); left *= 0.72;
     }
   }

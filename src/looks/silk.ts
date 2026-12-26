@@ -55,7 +55,7 @@ export const silk: Look = {
     return {
       ...knocks(f, { split: 0.012, shock: 0.13 }), folds: 6 + 2 * Math.floor(chance(since(KALEIDOSCOPE), 5) * 3), fold: is(KALEIDOSCOPE), foldTurn: f.beat * 0.045 * calm,
       swirl: calm * (0.9 * is(TUNNEL) * Math.sin(f.bar * 0.4) + 0.35 * is(PLAIT) * Math.sin(f.bar * 0.6) + 0.8 * f.build), melt: calm * wild * (0.035 + 0.03 * is(RIVER) + 0.03 * is(PLAIT)),
-      echo: calm * (0.78 * is(TUNNEL) + 0.35 * is(WHEEL) + 0.22 * wild), echoTurn: 0.12 * Math.sin(f.bar * 0.3) + 0.1 * is(TUNNEL), hue: 0.7 * Math.sin(f.bar * 0.19) + f.turning * 0.5,
+      echo: calm * (0.5 * is(TUNNEL) + 0.35 * is(WHEEL) + 0.22 * wild), echoTurn: 0.12 * Math.sin(f.bar * 0.3) + 0.1 * is(TUNNEL), hue: 0.7 * Math.sin(f.bar * 0.19) + f.turning * 0.5,
     };
   },
   paint(p, f) {
@@ -84,12 +84,12 @@ export const silk: Look = {
         if (piece > 0 && heard > 0.01) for (let strand = 0; strand < strands - 1; strand++) {
           const s = strand * 2, ux = (next[s] + next[s + 2] - last[s] - last[s + 2]) / 4, uy = (next[s + 1] + next[s + 3] - last[s + 1] - last[s + 3]) / 4; let vx = (last[s + 2] + next[s + 2] - last[s] - next[s]) / 4, vy = (last[s + 3] + next[s + 3] - last[s + 1] - next[s + 1]) / 4;
           const tall = Math.hypot(vx, vy), sheen = (lights[strand] + lights[strand + 1]) / 2; if (tall < 0.0013) { const long = Math.hypot(ux, uy) || 1; vx = -uy / long * 0.0013; vy = ux / long * 0.0013; }
-          p.quad((last[s] + last[s + 2] + next[s] + next[s + 2]) / 4, (last[s + 1] + last[s + 3] + next[s + 1] + next[s + 3]) / 4, ux, uy, vx, vy, SHAPE.box, 0, 0, mix(color, f.colors.ink, 0.45 * sheen ** 3 + 0.25 * close * full), (0.14 + 0.66 * sheen ** 2) * (0.35 + 0.65 * full + 0.35 * close * full) * heard * (f.colors.light ? 0.85 : 0.66), add);
+          p.quad((last[s] + last[s + 2] + next[s] + next[s + 2]) / 4, (last[s + 1] + last[s + 3] + next[s + 1] + next[s + 3]) / 4, ux, uy, vx, vy, SHAPE.box, 0, 0, mix(color, f.colors.ink, 0.45 * sheen ** 3 + 0.25 * close * full), (0.14 + 0.66 * sheen ** 2) * (0.35 + 0.65 * full + 0.35 * close * full) * heard * (f.colors.light ? 0.85 : 0.66 - 0.3 * is(TUNNEL) - 0.12 * is(WHEEL)), add);
         }
         [last, next] = [next, last];
       }
       const full = read(path.full, time), spot = new Float64Array(2); put(now, middleAt(now, read(path.height, time)), spot, 0);
-      if (full > 0.03) p.glow(spot[0], spot[1], 0.26 * full + 0.06, base, full * 0.7);
+      if (full > 0.03) p.glow(spot[0], spot[1], 0.26 * full + 0.06, base, full * (0.7 - 0.4 * wound));
     });
     // Drums throw sparks off the cloth, and the kick a ring of them.
     for (const hit of f.hits(time - 2.2, time + 1e-6)) {
@@ -97,7 +97,7 @@ export const silk: Look = {
       if (alive < 0.03) continue;
       for (let one = 0; one < many; one++) {
         const a = hit.family === 'kick' ? one / many * 6.2832 + chance(hit.seed, 4) * 6 : chance(hit.seed, one + 10) * 6.2832, out = (hit.family === 'kick' ? 0.15 : 0.1 + 0.6 * chance(hit.seed, one + 30)) + (1 - Math.exp(-age * 1.8)) * (0.7 + 0.4 * chance(hit.seed, one + 50)) * (f.calm ? 0.6 : 1), x = now * (1 - wound) * 0.5 + Math.cos(a) * out, y = Math.sin(a) * out;
-        p.line(x, y, x - Math.cos(a) * 0.05 * alive, y - Math.sin(a) * 0.05 * alive, 0.005, mix(color, f.colors.hit, 0.4), alive * 0.9, 0.002, add);
+        p.line(x, y, x - Math.cos(a) * 0.09 * alive, y - Math.sin(a) * 0.05 * alive, 0.009, mix(color, f.colors.hit, 0.4), alive * 0.9, 0.002, add);
       }
     }
     if (!score.lanes.length) p.line(-view.w, 0, view.w, 0, 0.003, f.colors.ink, 0.3);
