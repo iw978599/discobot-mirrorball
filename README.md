@@ -10,6 +10,8 @@ the note and the lamp that lights is the synth that is playing.
 
 - Open a share link, a published song, a project file, or a project Discobot has kept in this browser.
 - Choose a look and its colours, and what is written over it.
+- Every look keeps changing. Each scene of the song, and every eight bars of a long one, moves the camera and turns the
+  look into something else, and it all goes faster and wilder when the music is busier.
 - Softer flashes, for anyone the drums' lights are too much for.
 - Make a video: wide, tall or square, up to 4K, of the whole song or one scene. It is made on your own
   device, a frame at a time, so a slow computer takes longer but skips nothing. Nothing is uploaded.

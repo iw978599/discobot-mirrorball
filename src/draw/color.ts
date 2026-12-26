@@ -5,6 +5,12 @@ export const rgb = (hex: string): Rgb => [1, 3, 5].map(at => toLight(parseInt(he
 export const mix = (a: Rgb, b: Rgb, amount: number): Rgb => [a[0] + (b[0] - a[0]) * amount, a[1] + (b[1] - a[1]) * amount, a[2] + (b[2] - a[2]) * amount];
 export const scale = (a: Rgb, by: number): Rgb => [a[0] * by, a[1] * by, a[2] * by];
 
+// A colour turned round the wheel, by an angle, keeping about as much light as it had.
+export function turned(c: Rgb, angle: number): Rgb {
+  const cos = Math.cos(angle), sin = Math.sin(angle) * 0.57735, grey = (c[0] + c[1] + c[2]) / 3 * (1 - cos);
+  return [Math.max(0, c[0] * cos + (c[2] - c[1]) * sin + grey), Math.max(0, c[1] * cos + (c[0] - c[2]) * sin + grey), Math.max(0, c[2] * cos + (c[1] - c[0]) * sin + grey)];
+}
+
 export interface Palette { id: string; name: string; back: string; deep: string; ink: string; lanes: [string, string, string, string, string]; hit: string }
 export interface Colors { back: Rgb; deep: Rgb; ink: Rgb; lanes: Rgb[]; hit: Rgb; light: boolean }
 

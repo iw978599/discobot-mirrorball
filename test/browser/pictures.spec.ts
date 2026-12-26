@@ -20,6 +20,20 @@ test('pictures of the looks', async ({ page }, info) => {
     writeFileSync(`test-results/pictures/${look}-${demo}-${Math.round(at)}-${shape}.png`, Buffer.from(shot.split(',')[1], 'base64'));
   }
 });
+// One song through every setting of each look, two moments of each a little apart, to see what moves.
+test('looks in every setting', async ({ page }, info) => {
+  test.skip(info.project.name !== 'desktop');
+  test.setTimeout(900_000);
+  mkdirSync('test-results/pictures', { recursive: true });
+  for (const look of LOOKS) {
+    await page.goto('about:blank'); await page.goto(`./#demo=paper-clicks&look=${look}`); await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
+    const times: number[] = await page.evaluate(count => (window as any).mirrorball.settings(count), look === 'drive' ? 6 : 5);
+    for (const [kind, time] of times.entries()) if (time) for (const [name, later] of [['a', 0], ['b', 0.6]] as const) {
+      const shot = await page.evaluate(at => (window as any).mirrorball.still(at, 960, 540), time + later), { writeFileSync } = await import('node:fs');
+      writeFileSync(`test-results/pictures/set-${look}-${kind}${name}.png`, Buffer.from(shot.split(',')[1], 'base64'));
+    }
+  }
+});
 test('pictures of the page', async ({ page }, info) => {
   test.setTimeout(300_000);
   mkdirSync('test-results/pictures', { recursive: true });
