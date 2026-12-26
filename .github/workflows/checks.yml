@@ -32,7 +32,7 @@ jobs:
           - { name: video, run: video --project=desktop }
           - { name: page-pictures, run: pictures -g page, pictures: true }
           - { name: looks-1, run: pictures -g looks --project=desktop, pictures: true, of: 'mirrorball,garden,silk' }
-          - { name: looks-2, run: pictures -g looks --project=desktop, pictures: true, of: 'record,drive,tiles' }
+          - { name: looks-2, run: pictures -g looks --project=desktop, pictures: true, of: 'record,drive,lanterns' }
           - { name: looks-3, run: pictures -g looks --project=desktop, pictures: true, of: 'cutouts,bulbs' }
     steps:
       - uses: actions/checkout@v6

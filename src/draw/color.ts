@@ -19,6 +19,7 @@ export const PALETTES: Palette[] = [
   { id: 'morning', name: 'Morning', back: '#dce9f2', deep: '#b4cfe3', ink: '#1c2b4a', lanes: ['#e4572e', '#2e6fd8', '#e9a400', '#3a9d6e', '#a04ec4'], hit: '#1c2b4a' },
   { id: 'sherbet', name: 'Sherbet', back: '#ffd9e6', deep: '#ffb7a8', ink: '#4a1942', lanes: ['#e6296e', '#ff8a00', '#00a6a6', '#6a4cff', '#c2185b'], hit: '#4a1942' },
   { id: 'sherbet-night', name: 'Fairground', back: '#2b0f24', deep: '#5a1a3a', ink: '#fff0dc', lanes: ['#ff5c8a', '#ffc247', '#4fe0c4', '#8fa2ff', '#ff8552'], hit: '#fff4d6' },
+  { id: 'moonlit-lake', name: 'Lake at dusk', back: '#0e1230', deep: '#3b2f63', ink: '#f6ecff', lanes: ['#ff9b4a', '#ffcf66', '#ff6f61', '#f78fb3', '#ffb37a'], hit: '#fff2c9' },
   { id: 'moonlit', name: 'Moonlight', back: '#10131f', deep: '#2a3050', ink: '#f4f4fb', lanes: ['#f4f4fb', '#b9c4ee', '#8fa0dc', '#d9d2c0', '#a8b8c8'], hit: '#ffffff' },
 ];
 export function colorsOf(palette: Palette): Colors {

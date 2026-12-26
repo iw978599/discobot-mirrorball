@@ -9,7 +9,7 @@ const RIM = 0.9, LABEL = 0.33, INNER = 0.38, NEEDLE = 0.62;
 const SIDE = 48;
 
 export const record: Look = {
-  id: 'record', name: 'Pressed', palette: 'ember', glow: 0.5, shade: 0.3,
+  id: 'record', name: 'Pressed', palette: 'ember', glow: 0.42, shade: 0.3,
   about: 'The whole song pressed into a record, one turn to a bar. Every note is a mark in its groove, and the needle finds each one as it sounds.',
   ground: `vec3 ground(vec2 p) {
     float grain = fbm(vec2(p.x * 1.4, p.y * 22.0)) * 0.6 + noise(vec2(p.x * 6.0, p.y * 160.0)) * 0.25;
@@ -37,15 +37,15 @@ export const record: Look = {
       if (places.hits[index] < side || places.hits[index] >= side + bars) return;
       const at = places.hits[index], a = turn(at), r = radius(at), played = hit.time <= time, fresh = played ? Math.exp(-(time - hit.time) * 4) : 0;
       if (hit.family === 'hat' && bars > 40 && fresh < 0.02) return;
-      p.turned(cx + Math.cos(a) * r, cy + Math.sin(a) * r, thick * (hit.family === 'kick' ? 0.75 : 0.4), thick * 0.42, a, SHAPE.box, 0, 0, f.colors.hit, (played ? 0.42 : 0.13) * hit.strength + fresh * 0.5);
+      p.turned(cx + Math.cos(a) * r, cy + Math.sin(a) * r, thick * (hit.family === 'kick' ? 0.75 : 0.4), thick * 0.42, a, SHAPE.box, 0, 0, f.colors.hit, (played ? 0.24 : 0.1) * hit.strength + fresh * 0.5);
     });
     score.notes.forEach((note, index) => {
       if (places.notes[index] < side || places.notes[index] >= side + bars) return;
       const at = places.notes[index], lasts = Math.min(0.6, places.ends[index] - at), played = note.start <= time, color = f.lane(note.lane);
-      const pieces = Math.max(1, Math.ceil(lasts / 0.045)), alpha = played ? 0.85 : 0.2;
+      const pieces = Math.max(1, Math.ceil(lasts / 0.12)), alpha = played ? 0.5 : 0.17, tone = played ? scale(color, 0.62) : scale(color, 0.5);
       for (let piece = 0; piece < pieces; piece++) {
-        const middle = at + lasts * (piece + 0.5) / pieces, a = turn(middle), r = radius(middle) + (f.height(note.midi) - 0.5) * groove * 0.5, long = lasts / pieces * Math.PI * r;
-        p.turned(cx + Math.cos(a) * r, cy + Math.sin(a) * r, thick * 0.32, long * 1.06, a, SHAPE.box, thick * 0.2, 0, color, alpha * (0.45 + 0.55 * note.velocity));
+        const middle = at + lasts * (piece + 0.5) / pieces, r = radius(middle) + (f.height(note.midi) - 0.5) * groove * 0.55;
+        p.arc(cx, cy, r, turn(middle), lasts / pieces * Math.PI, thick * 0.6, tone, alpha * (0.45 + 0.55 * note.velocity));
       }
     });
     // What is sounding now lifts off the groove, further out the higher it is.
@@ -57,7 +57,7 @@ export const record: Look = {
     }
     // The label: the song's scenes as slices, turning with it.
     const label = LABEL * size, spin = turn(0);
-    p.disc(cx, cy, label, f.colors.light ? f.colors.back : f.colors.ink);
+    p.disc(cx, cy, label, f.colors.light ? f.colors.back : mix(f.colors.deep, f.colors.ink, 0.28)); p.ring(cx, cy, label * 0.62, 0.003, f.colors.ink, 0.35);
     score.sections.forEach(section => {
       const color = section.color && SCENE_HEX[section.color] ? rgb(SCENE_HEX[section.color]) : f.lane(section.index), open = section === f.section;
       const start = section.start / score.seconds, end = section.end / score.seconds, slices = Math.max(1, Math.ceil((end - start) * 90));

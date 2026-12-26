@@ -3,7 +3,7 @@ import type { Rgb } from './color';
 // What a look draws with: a list of simple shapes, in order. It is plain numbers, so a frame can be
 // made and checked without a screen. The middle of the picture is 0,0, y goes up, and the shorter
 // side is 2 long whatever the picture's shape.
-export const SHAPE = { box: 0, disc: 1, ring: 2, petal: 3, polygon: 4, glow: 5, half: 6, beam: 7, quarter: 8, star: 9 } as const;
+export const SHAPE = { box: 0, disc: 1, ring: 2, petal: 3, polygon: 4, glow: 5, half: 6, beam: 7, quarter: 8, star: 9, arc: 10 } as const;
 export type Shape = (typeof SHAPE)[keyof typeof SHAPE];
 export const FLOATS = 14;
 export const MAX_SHAPES = 60000;
@@ -34,6 +34,11 @@ export class Painter {
   ring(x: number, y: number, r: number, thick: number, color: Rgb, alpha = 1, soft = 0, add = 0) { this.quad(x, y, r, 0, 0, r, SHAPE.ring, thick / 2, soft, color, alpha, add); }
   glow(x: number, y: number, r: number, color: Rgb, alpha = 1) { this.quad(x, y, r, 0, 0, r, SHAPE.glow, 0, 0, color, alpha, 1); }
   box(x: number, y: number, w: number, h: number, round: number, color: Rgb, alpha = 1, soft = 0, add = 0) { this.quad(x, y, w, 0, 0, h, SHAPE.box, round, soft, color, alpha, add); }
+  // Part of a circle round `cx,cy`, from the middle of it at angle `a`, `half` radians each way. Its ends are cut square.
+  arc(cx: number, cy: number, r: number, a: number, half: number, thick: number, color: Rgb, alpha = 1, add = 0) {
+    const across = Math.sin(Math.min(1.5, half)) * r, deep = r * (1 - Math.cos(Math.min(1.5, half))) + thick / 2, c = Math.cos(a), s = Math.sin(a);
+    this.quad(cx + c * r, cy + s * r, -s * across, c * across, c * deep, s * deep, SHAPE.arc, r, thick / 2, color, alpha, add);
+  }
   line(x1: number, y1: number, x2: number, y2: number, thick: number, color: Rgb, alpha = 1, soft = 0, add = 0) {
     const dx = (x2 - x1) / 2, dy = (y2 - y1) / 2, length = Math.hypot(dx, dy);
     if (length < 1e-6) return;

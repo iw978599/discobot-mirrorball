@@ -41,8 +41,9 @@ void main() {
   else if (shape == 6) d = max(ellipse(vec2(p.x, p.y + h.y), vec2(h.x, h.y * 2.0)), -p.y - h.y);
   else if (shape == 8) d = max(ellipse(p + h, h * 2.0), max(-p.x - h.x, -p.y - h.y));
   else if (shape == 9) { vec2 q = abs(p) / h; d = (pow(pow(q.x, param) + pow(q.y, param), 1.0 / param) - 1.0) * min(h.x, h.y) * 0.5; }
+  else if (shape == 10) d = max(abs(length(vec2(p.x, p.y + param)) - param) - vKind.z, abs(p.x) - h.x);
   else { float r = min(param, min(h.x, h.y)); vec2 q = abs(p) - h + r; d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
-  float edge = max(uPixel * 0.75, vKind.z);
+  float edge = max(uPixel * 0.75, shape == 10 ? 0.0 : vKind.z);
   float cover = (shape == 5 || shape == 7) ? light : 1.0 - smoothstep(-edge, edge, d);
   float a = cover * vTint.a;
   if (a < 0.0005) discard;
