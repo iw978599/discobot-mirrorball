@@ -33,6 +33,12 @@ another), or a second window (`#screen=` and 16 hex digits).
 
 Notes arrive a little before they are heard, with the time they will be, so the picture is on the beat.
 
+## A whole mix, from Segue
+
+[Segue](https://github.com/iw978599/discobot-segue) opens this page at `#mix=` and 16 hex digits, and hands over a
+`Score` and an MP3 on the `BroadcastChannel` `mirrorball-mix-` and those digits: this page says `ready`, Segue
+sends `mix`, this page says `taken`. `src/song/mix.ts` checks every number of it. Each song is one section.
+
 ## Softer flashes
 
 `Show.calm` (the page's Softer Flashes, `soft=1` in the address, on at first for anyone whose device asks for
