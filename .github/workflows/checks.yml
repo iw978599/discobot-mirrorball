@@ -29,6 +29,7 @@ jobs:
         part:
           - { name: desktop, run: app live --project=desktop }
           - { name: phone, run: app --project=phone }
+          - { name: firefox, run: app --project=firefox }
           - { name: video, run: video --project=desktop }
           - { name: page-pictures, run: pictures -g page, pictures: true }
           - { name: looks-1, run: pictures -g looks --project=desktop, pictures: true, of: 'mirrorball,garden,silk' }
@@ -40,7 +41,7 @@ jobs:
       - uses: actions/setup-node@v6
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
+      - run: npx playwright install --with-deps chromium firefox
       # Pictures of every look are taken for a branch about how something looks, and by hand.
       - if: ${{ !matrix.part.pictures || contains(github.head_ref, 'look') || github.event_name == 'workflow_dispatch' }}
         run: npm run test:browser -- ${{ matrix.part.run }}
