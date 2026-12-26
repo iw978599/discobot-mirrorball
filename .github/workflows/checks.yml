@@ -42,9 +42,10 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps chromium firefox
+      # Firefox draws WebGL only with a screen to draw on, so there is a pretend one.
       # Pictures of every look are taken for a branch about how something looks, and by hand.
       - if: ${{ !matrix.part.pictures || contains(github.head_ref, 'look') || github.event_name == 'workflow_dispatch' }}
-        run: npm run test:browser -- ${{ matrix.part.run }}
+        run: xvfb-run -a npm run test:browser -- ${{ matrix.part.run }}
         env:
           PICTURES: ${{ matrix.part.pictures && '1' || '' }}
           PICTURES_OF: ${{ matrix.part.of }}
