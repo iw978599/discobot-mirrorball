@@ -41,8 +41,9 @@ void main() {
   else if (shape == 6) d = max(ellipse(vec2(p.x, p.y + h.y), vec2(h.x, h.y * 2.0)), -p.y - h.y);
   else if (shape == 8) d = max(ellipse(p + h, h * 2.0), max(-p.x - h.x, -p.y - h.y));
   else if (shape == 9) { vec2 q = abs(p) / h; d = (pow(pow(q.x, param) + pow(q.y, param), 1.0 / param) - 1.0) * min(h.x, h.y) * 0.5; }
+  else if (shape == 10) d = max(abs(length(vec2(p.x, p.y + param)) - param) - vKind.z, abs(p.x) - h.x);
   else { float r = min(param, min(h.x, h.y)); vec2 q = abs(p) - h + r; d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
-  float edge = max(uPixel * 0.75, vKind.z);
+  float edge = max(uPixel * 0.75, shape == 10 ? 0.0 : vKind.z);
   float cover = (shape == 5 || shape == 7) ? light : 1.0 - smoothstep(-edge, edge, d);
   float a = cover * vTint.a;
   if (a < 0.0005) discard;
@@ -188,13 +189,13 @@ export class Stage {
   }
 
   // Draws one moment. `words`, when given, is a canvas of lettering laid over the picture.
-  draw(score: Score, time: number, look: Look, palette: Palette, words: HTMLCanvasElement | OffscreenCanvas | null = null, wordsChanged: unknown = words, fade = 1) {
+  draw(score: Score, time: number, look: Look, palette: Palette, words: HTMLCanvasElement | OffscreenCanvas | null = null, wordsChanged: unknown = words, fade = 1, calm = false) {
     const { gl, painter } = this, { width, height } = this.canvas;
     if (gl.isContextLost()) return;
     this.fit(width, height);
     if (this.measured?.score !== score) this.measured = { score, longest: longestOf(score) };
     const short = Math.min(width, height), view: View = { w: width / short, h: height / short };
-    const frame = new Frame(score, time, view, colorsOf(palette), this.measured.longest);
+    const frame = new Frame(score, time, view, colorsOf(palette), this.measured.longest, calm);
     painter.begin();
     look.paint(painter, frame);
 
@@ -203,7 +204,7 @@ export class Stage {
     gl.disable(gl.BLEND);
     const lay = this.full(ground, this.picture), set = (name: string, value: number) => gl.uniform1f(this.at(ground!, name), value);
     gl.uniform2f(this.at(ground, 'uView'), view.w, view.h);
-    set('uTime', time); set('uBeat', frame.beat); set('uBar', frame.bar); set('uProgress', time / Math.max(1, score.seconds));
+    set('uTime', time); set('uBeat', frame.beat); set('uBar', frame.bar); set('uProgress', score.live ? 0.5 - 0.5 * Math.cos(time / 90) : time / Math.max(1, score.seconds));
     set('uKick', frame.pulse('kick')); set('uSnare', frame.pulse('snare')); set('uHat', frame.pulse('hat', 14));
     for (const [name, color] of [['uBack', frame.colors.back], ['uDeep', frame.colors.deep], ['uInk', frame.colors.ink], ['uHit', frame.colors.hit]] as const) gl.uniform3f(this.at(ground, name), ...(color as [number, number, number]));
     gl.uniform3fv(this.at(ground, 'uLane'), frame.colors.lanes.flatMap(color => [...color]));
@@ -221,7 +222,7 @@ export class Stage {
       gl.disable(gl.BLEND);
     }
 
-    const film = frame.colors.light ? 0 : look.film ?? 1, glow = (look.glow ?? 0.6) * (frame.colors.light ? 0.15 : 1);
+    const film = frame.colors.light ? 0 : look.film ?? 1, glow = (look.glow ?? 0.6) * (frame.colors.light ? 0.15 : 1) * (calm ? 0.6 : 1);
     let source = this.picture!;
     this.chain.forEach((level, index) => {
       const run = this.full(this.down, level, source.texture);

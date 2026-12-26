@@ -33,7 +33,7 @@ test('opens on a song and draws it, asking no other site for anything', async ({
 
 test('every look draws without an error, and the address remembers the choice', async ({ page }) => {
   const errors = await opened(page);
-  for (const name of ['Garden', 'Pressed', 'Night drive', 'Cut paper', 'Bulb sign', 'Mirror ball']) {
+  for (const name of ['Garden', 'Pressed', 'Night drive', 'Cut paper', 'Bulb sign', 'Lanterns', 'Silk', 'Mirror ball']) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute('aria-pressed', 'true');
     await page.waitForTimeout(400);

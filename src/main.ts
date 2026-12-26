@@ -117,7 +117,9 @@ const colourButtons = PALETTES.map(palette => {
   return { palette, button };
 });
 const ownButton = h('button', { 'aria-pressed': 'true', onClick: () => { ownColours = true; show = { ...show, palette: PALETTES.find(item => item.id === show.look.palette)! }; refresh(); } }, "The look's own colours");
-const lookPanel = () => h('div', {}, h('div', { class: 'looks' }, ...lookButtons.map(item => item.button)), lookAbout, h('h3', {}, 'Colours'), ownButton, h('div', { class: 'swatches' }, ...colourButtons.map(item => item.button)));
+const calmBox: HTMLInputElement = h('input', { type: 'checkbox', id: 'calm', checked: matchMedia('(prefers-reduced-motion: reduce)').matches, onChange: () => { show = { ...show, calm: calmBox.checked }; refresh(); } });
+const lookPanel = () => h('div', {}, h('div', { class: 'looks' }, ...lookButtons.map(item => item.button)), lookAbout, h('h3', {}, 'Colours'), ownButton, h('div', { class: 'swatches' }, ...colourButtons.map(item => item.button)),
+  h('div', { class: 'tick' }, calmBox, h('label', { for: 'calm' }, 'Softer flashes')), h('p', { class: 'hint' }, 'Drums swell instead of flashing, and lights glow less. It is kept in the video too.'));
 
 const titleField = h('input', { type: 'text', id: 'title', maxlength: 80, onInput: () => { show = { ...show, words: { ...show.words, title: titleField.value } }; } });
 const byField = h('input', { type: 'text', id: 'by', maxlength: 80, onInput: () => { show = { ...show, words: { ...show.words, by: byField.value } }; } });
@@ -220,7 +222,7 @@ function refresh() {
   partField.replaceChildren(h('option', { value: 'all' }, `The whole song, ${clock(score.seconds + TAIL)}`), ...score.sections.map(section => h('option', { value: String(section.index) }, `${section.name}, ${clock(section.start)} to ${clock(section.end)}`)));
   if ([...partField.options].some(option => option.value === part)) partField.value = part;
   stageBox.style.setProperty('--shape', String(shape.w / shape.h));
-  const address = [opened.link, `look=${look.id}`, ownColours ? '' : `colours=${palette.id}`, shape.id === 'wide' ? '' : `shape=${shape.id}`].filter(Boolean).join('&');
+  const address = [opened.link, `look=${look.id}`, ownColours ? '' : `colours=${palette.id}`, shape.id === 'wide' ? '' : `shape=${shape.id}`, show.calm ? 'soft=1' : ''].filter(Boolean).join('&');
   history.replaceState(null, '', `#${address}`);
   fit(); thumbnail = 0;
 }
@@ -278,8 +280,9 @@ const start = new URLSearchParams(location.hash.slice(1)), palette = PALETTES.fi
 const look = lookOf(start.get('look'));
 shape = SHAPES.find(item => item.id === start.get('shape')) ?? SHAPES[0];
 ownColours = !palette;
+if (start.get('soft') === '1') calmBox.checked = true;
 opened = await openDemo('silver-satellite');
-show = { score: scoreOf(opened.project), look, palette: palette ?? PALETTES.find(item => item.id === look.palette)!, words: { title: opened.project.name, by: '', showTitle: true, showScenes: false } };
+show = { score: scoreOf(opened.project), look, palette: palette ?? PALETTES.find(item => item.id === look.palette)!, words: { title: opened.project.name, by: '', showTitle: true, showScenes: false }, calm: calmBox.checked };
 titleField.value = show.words.title;
 choose('look');
 try { projector = new Projector(canvas); } catch (cause) { problem(cause); }
@@ -294,3 +297,6 @@ if (projector) {
   frame();
   document.documentElement.dataset.ready = 'true';
 }
+// A link to another song, opened in the tab this one is in.
+addEventListener('hashchange', () => { const next = wanted(location.hash); if (next && `${next.kind}=${next.value}` !== opened.link) void open(openLink(location.hash)); });
+export {};

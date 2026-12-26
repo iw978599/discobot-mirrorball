@@ -37,7 +37,7 @@ export class Frame {
   readonly bar: number;
   readonly section: Section | undefined;
   // How long the longest note is, so a search for what is sounding knows how far back to look.
-  constructor(readonly score: Score, readonly time: number, readonly view: View, readonly colors: Colors, private readonly longest: number) {
+  constructor(readonly score: Score, readonly time: number, readonly view: View, readonly colors: Colors, private readonly longest: number, readonly calm = false) {
     this.beat = placeIn(score.beats, time);
     this.bar = placeIn(score.bars, time);
     this.section = score.sections.find(section => time < section.end) ?? score.sections[score.sections.length - 1];
@@ -48,8 +48,13 @@ export class Frame {
   // Notes whose sound or its fading (`tail` seconds) reaches this moment.
   sounding(tail = 0): Note[] { return this.notes(this.time - this.longest - tail, this.time + 1e-6).filter(note => note.end + tail > this.time); }
   // How strongly a kind of drum is still felt, 1 just after a full hit.
+  // With softer flashes it swells instead of jumping, and is never as strong.
   pulse(family: DrumFamily, fade = 6): number {
     let most = 0;
+    if (this.calm) {
+      for (const hit of this.hits(this.time - 2, this.time + 1e-6)) if (hit.family === family) { const age = this.time - hit.time; most = Math.max(most, 0.3 * hit.strength * ease(age / 0.25) * Math.exp(-age * 2)); }
+      return most;
+    }
     for (const hit of this.hits(this.time - 5 / fade, this.time + 1e-6)) if (hit.family === family) most = Math.max(most, hit.strength * Math.exp(-(this.time - hit.time) * fade));
     return most;
   }

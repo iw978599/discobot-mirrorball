@@ -11,10 +11,10 @@ export const drive: Look = {
   about: 'A road at night on a long exposure. Each synth drives in its own lane, higher notes higher up, and you can see what is coming before it is played.',
   ground: `vec3 ground(vec2 p) {
     float horizon = uView.y * 0.08, up = (p.y - horizon) / uView.y;
-    vec3 sky = mix(mix(uDeep, uLane[0], 0.22) * 0.95, uBack * 0.35, smoothstep(0.0, 0.75, up));
+    vec3 sky = mix(mix(uDeep, uLane[1], 0.22) * 1.1, uBack * 0.7, smoothstep(0.0, 0.6, up)); sky += uLane[4] * 0.10 * exp(-up * 9.0);
     vec2 cell = floor(p * 90.0); float star = step(0.9965, hash(cell)) * smoothstep(0.15, 0.6, up); sky += uInk * star * (0.35 + 0.35 * sin(uTime * 2.0 + hash(cell + 3.0) * 40.0));
-    float d = max(horizon - p.y, 0.0005); vec3 road = mix(uDeep * 0.30, uBack * 0.22, smoothstep(0.0, 0.5, d)); road *= 0.85 + 0.3 * noise(vec2(p.x / d * 3.0, 1.0 / d * 0.6 + uTime * 6.0));
-    for (int i = 0; i < 5; i++) road += uLane[i] * uLevel[i] * 0.035 / (0.25 + d);
+    float d = max(horizon - p.y, 0.0005); vec3 road = mix(uDeep * 0.42, uBack * 0.30, smoothstep(0.0, 0.4, d)); road *= 0.8 + 0.4 * noise(vec2(p.x / d * 3.0, 1.0 / d * 0.6 + uTime * 6.0));
+    for (int i = 0; i < 5; i++) road += uLane[i] * uLevel[i] * 0.012 / (0.12 + d);
     return p.y > horizon ? sky : road;
   }`,
   paint(p, f) {
@@ -57,7 +57,7 @@ export const drive: Look = {
         const pool = put(side * 0.95, 0, z); p.quad(pool.x, pool.y, 0.45 * pool.k, 0, 0, 0.05 * pool.k, SHAPE.glow, 0, 0, f.lane(0), near * (0.18 + 0.5 * flash), 1);
       } else if (hit.family === 'snare') {
         const l = put(-1.45, 1.62, z), r = put(1.45, 1.62, z);
-        p.line(l.x, l.y, r.x, r.y, 0.02 * l.k, f.colors.hit, near * (0.12 + 0.88 * flash), 0.004, 0.6);
+        p.line(l.x, l.y, r.x, r.y, 0.02 * l.k, f.colors.hit, near * (0.05 + 0.95 * flash), 0.004, 0.6);
       } else if (hit.family === 'hat') for (const side of [-1, 1]) { const at = put(side * 1.02, 0.05, z); p.disc(at.x, at.y, 0.012 * at.k, f.lane(4), near * (0.35 + 0.65 * flash), 0.002, 0.8); }
       else { const at = put((chance(hit.seed, 1) - 0.5) * 3, 1.9, z); p.glow(at.x, at.y, 0.25 * at.k * (0.4 + flash), f.colors.hit, near * (0.2 + 0.8 * flash)); }
     }
@@ -70,13 +70,13 @@ export const drive: Look = {
       let from = put(x, y, z1);
       for (let piece = 1; piece <= pieces; piece++) {
         const z = z1 + (z2 - z1) * (piece / pieces) ** 1.5, to = put(x, y, z), k = (from.k + to.k) / 2, alpha = clamp(1.1 - z / FAR) * (0.34 + 0.5 * note.velocity) + lit;
-        p.line(from.x, from.y, to.x, to.y, 0.02 * k * (1 + 0.6 * lit), mix(color, f.colors.ink, 0.45 * lit), clamp(alpha), 0.003 * k, 0.55);
+        p.line(from.x, from.y, to.x, to.y, Math.min(0.03, 0.017 * k * (1 + 0.6 * lit)), mix(color, f.colors.ink, 0.45 * lit), clamp(alpha), 0.003 * k, 0.55);
         from = to;
       }
       const head = put(x, y, z1), floor = put(x, 0, z1);
-      p.disc(head.x, head.y, 0.024 * head.k, mix(color, f.colors.ink, 0.5), clamp(1.1 - z1 / FAR), 0.002, 0.4);
+      p.disc(head.x, head.y, Math.min(0.03, 0.02 * head.k), mix(color, f.colors.ink, 0.5), clamp(1.1 - z1 / FAR), 0.002, 0.4);
       p.quad(floor.x, floor.y, 0.13 * floor.k, 0, 0, 0.022 * floor.k, SHAPE.glow, 0, 0, color, clamp(0.3 + lit) * clamp(1 - z1 / FAR), 1);
-      if (lit > 0.03) p.glow(head.x, head.y, 0.22 * lit * Math.min(1.6, head.k), color, lit * 0.8);
+      if (lit > 0.03) p.glow(head.x, head.y, 0.17 * lit * Math.min(1.3, head.k), color, lit * 0.7);
     }
   },
 };

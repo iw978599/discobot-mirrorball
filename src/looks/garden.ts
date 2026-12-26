@@ -40,7 +40,7 @@ export const garden: Look = {
   }`,
   paint(p, f) {
     const { view, time, score } = f, now = view.w * 0.42, base = -view.h * 0.62, back = (now + view.w + 0.6) / SPEED;
-    const leaf = mix(f.colors.lanes[3], f.colors.light ? f.colors.ink : f.colors.back, 0.45), wind = (x: number) => Math.sin(time * 1.3 + x * 2.2) * 0.5 + Math.sin(time * 0.7 + x * 0.9) * 0.5;
+    const leaf = mix(rgb('#3f9a4c'), f.colors.light ? f.colors.ink : f.colors.back, 0.4), wind = (x: number) => Math.sin(time * 1.3 + x * 2.2) * 0.5 + Math.sin(time * 0.7 + x * 0.9) * 0.5;
     const place = (at: number) => now + (at - time) * SPEED;
     // Far hills, slower than the garden.
     for (let hill = 0; hill < 9; hill++) {
@@ -48,13 +48,13 @@ export const garden: Look = {
       p.quad(x, base + 0.05, wide, 0, 0, 0.2 + 0.24 * chance(hill, 3), SHAPE.half, 0, 0, mix(f.colors.deep, leaf, 0.22 + 0.2 * chance(hill, 4)), 1);
     }
     // The ground takes its scene's colour, bed by bed.
-    const depth = view.h - Math.abs(base) + 0.1, soil = mix(leaf, f.colors.light ? f.colors.deep : f.colors.back, 0.25);
+    const depth = view.h - Math.abs(base) + 0.1, soil = mix(mix(rgb('#5fa34f'), f.colors.lanes[4], 0.08), f.colors.light ? f.colors.ink : f.colors.back, f.colors.light ? 0.18 : 0.5);
     p.box(0, base - depth / 2, view.w + 0.1, depth / 2 + 0.004, 0, soil);
     for (const section of score.sections) {
       const left = Math.max(-view.w - 0.1, place(section.start)), right = Math.min(view.w + 0.1, place(section.end));
       if (right <= left) continue;
       const color = section.color && SCENE_HEX[section.color] ? rgb(SCENE_HEX[section.color]) : f.lane(section.index);
-      p.box((left + right) / 2, base - depth / 2, (right - left) / 2 - 0.006, depth / 2 + 0.004, 0, mix(soil, color, 0.3));
+      p.box((left + right) / 2, base - depth / 2, (right - left) / 2 - 0.006, depth / 2 + 0.004, 0, mix(soil, color, 0.08));
     }
     const hits = f.hits(time - back, time + 1e-6), notes = f.notes(time - back, time + 1e-6);
     for (const hit of hits) {
@@ -62,14 +62,20 @@ export const garden: Look = {
       if (hit.family === 'kick') p.quad(x, base + 0.055 * grown, 0.09, 0, 0, 0.06 * grown * (0.6 + 0.4 * hit.strength), SHAPE.half, 0, 0, mix(leaf, f.colors.deep, 0.15 + 0.2 * chance(hit.seed, 5)), 1);
       else if (hit.family === 'snare' || hit.family === 'tom' || hit.family === 'perc') for (let blade = -3; blade <= 3; blade++) p.turned(x + blade * 0.012, base + 0.06 * grown, 0.075 * grown, 0.007, 1.57 - blade * 0.13 + wind(x) * 0.08, SHAPE.petal, 0, 0, mix(leaf, f.colors.lanes[1], 0.25), 1);
     }
+    // Grass along the edge, going by with the ground, and in rows down to the front.
+    const blades = (row: number, y: number, tall: number, tone: Rgb) => {
+      const gap = 0.034 + row * 0.012, first = Math.floor((time * SPEED - view.w - now) / gap) - 1, count = Math.ceil(view.w * 2 / gap) + 3;
+      for (let at = first; at < first + count; at++) { const x = now + at * gap - time * SPEED + (chance(at, row + 50) - 0.5) * gap, long = tall * (0.5 + 0.8 * chance(at, row + 60)); p.turned(x, y + long * 0.6, long, 0.0045 + row * 0.0016, 1.57 + (chance(at, row + 70) - 0.5) * 0.7 + wind(x) * 0.1, SHAPE.petal, 0, 0, mix(tone, f.colors.light ? f.colors.back : f.colors.ink, 0.1 * chance(at, row + 80)), 1); }
+    };
+    blades(0, base - 0.01, 0.035, mix(soil, leaf, 0.6));
     // Back rows first, so a lane's flowers stand behind the next lane's.
     const rows = Math.max(1, score.lanes.length);
     for (let lane = rows - 1; lane >= 0; lane--) {
-      const near = 1 - lane / rows * 0.42, color = f.lane(lane), foot = base + 0.05 * (lane / rows) - 0.012 * (rows - lane);
+      const near = 1 - lane / rows * 0.42, color = f.lane(lane), foot = base + 0.015 - depth * 0.42 * (1 - lane / rows) ** 1.4;
       for (const note of notes) {
         if (note.lane !== lane) continue;
-        const age = time - note.start, x = place(note.start) + (chance(note.seed, 1) - 0.5) * 0.05;
-        const tall = (0.2 + f.height(note.midi) * Math.min(1.12, view.h * 1.02) + chance(note.seed, 2) * 0.05) * near, grown = spring(age, 6), sway = wind(x + lane) * 0.035 * tall + (chance(note.seed, 6) - 0.5) * 0.09;
+        const age = time - note.start, x = place(note.start) + (chance(note.seed, 1) - 0.5) * 0.09;
+        const tall = (0.2 + f.height(note.midi) * Math.min(1.12, view.h * 1.02) + chance(note.seed, 2) * 0.17) * near, grown = spring(age, 6), sway = wind(x + lane) * 0.035 * tall + (chance(note.seed, 6) - 0.5) * 0.09;
         const topX = x + sway * grown, topY = foot + tall * grown, stem = mix(leaf, color, 0.12), midX = x + sway * 0.3 * grown, midY = foot + tall * 0.55 * grown;
         p.line(x, foot, midX, midY, 0.0075 * near, stem); p.line(midX, midY, topX, topY, 0.0065 * near, stem);
         if (tall > 0.3) { const side = chance(note.seed, 9) > 0.5 ? 1 : -1, l = 0.055 * near * ease(age * 3 - 0.3); if (l > 0.004) p.turned(midX + side * l * 0.8, midY - 0.02 + l * 0.4, l, l * 0.34, side > 0 ? 0.5 : 2.64, SHAPE.petal, 0, 0, stem, 1); }
@@ -77,6 +83,7 @@ export const garden: Look = {
         flower(p, lane % 5, topX, topY, size * ring, chance(note.seed, 4) * 6.28 + sway, color, f.colors.light ? mix(f.colors.back, [1, 1, 1], 0.6) : f.colors.ink, spring(age - 0.07, 9), ease(age));
       }
     }
+    blades(1, base - depth * 0.62, 0.06, mix(soil, f.colors.light ? f.colors.ink : f.colors.back, 0.12)); blades(2, base - depth * 0.95, 0.1, mix(soil, f.colors.light ? f.colors.ink : f.colors.back, 0.28));
     // The hats are seeds let go into the air.
     for (const hit of f.hits(time - 5, time + 1e-6)) {
       if (hit.family !== 'hat' && hit.family !== 'cymbal') continue;

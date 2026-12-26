@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 
 // Not a check: a walk that photographs every look and the page itself, to be looked at (PICTURES=1).
 test.skip(!process.env.PICTURES, 'only when asked');
-const LOOKS = (process.env.PICTURES_OF || 'mirrorball,garden,record,drive,cutouts,bulbs,silk,tiles').split(',');
+const LOOKS = (process.env.PICTURES_OF || 'mirrorball,garden,record,drive,cutouts,bulbs,silk,lanterns').split(',');
 const PLACES: Array<[string, number]> = [['silver-satellite', 62.4], ['cathedral', 41.3], ['velvet-filter', 47.9]];
 
 test('pictures of the looks', async ({ page }, info) => {

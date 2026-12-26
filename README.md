@@ -10,8 +10,15 @@ the note and the lamp that lights is the synth that is playing.
 
 - Open a share link, a published song, a project file, or a project Discobot has kept in this browser.
 - Choose a look and its colours, and what is written over it.
+- Softer flashes, for anyone the drums' lights are too much for.
 - Make a video: wide, tall or square, up to 4K, of the whole song or one scene. It is made on your own
   device, a frame at a time, so a slow computer takes longer but skips nothing. Nothing is uploaded.
+
+## Live, in Discobot's rack
+
+Mirrorball can also be a guest in Discobot's rack: it listens to every lane and drum and draws them as
+they are played, and opens in a window of its own for a projector or a second screen. Discobot only loads
+a page from its own site if it is on its list, and Mirrorball is not on it yet.
 
 ## Working on it
 
