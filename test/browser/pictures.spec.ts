@@ -10,14 +10,14 @@ test('pictures of the looks', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop');
   test.setTimeout(900_000);
   mkdirSync('test-results/pictures', { recursive: true });
-  for (const look of LOOKS) for (const [demo, at] of PLACES) for (const shape of demo === 'cathedral' ? ['wide', 'tall'] : ['wide']) {
+  for (const look of LOOKS) for (const [demo, at] of [...PLACES, ...(look === 'drive' ? [['paper-clicks', 34.2], ['paper-clicks', 66.1], ['paper-clicks', 97.4], ['paper-clicks', 124.1]] as typeof PLACES : [])]) for (const shape of demo === 'cathedral' ? ['wide', 'tall'] : ['wide']) {
     await page.goto('about:blank');
     await page.goto(`./#demo=${demo}&look=${look}&shape=${shape}`);
     await expect(page.locator('html')).toHaveAttribute('data-ready', 'true');
     if (!page.url().includes(`look=${look}`)) break;
     const shot = await page.evaluate(({ at, shape }) => (window as any).mirrorball.still(at, shape === 'tall' ? 540 : 1280, shape === 'tall' ? 960 : 720), { at, shape });
     const { writeFileSync } = await import('node:fs');
-    writeFileSync(`test-results/pictures/${look}-${demo}-${shape}.png`, Buffer.from(shot.split(',')[1], 'base64'));
+    writeFileSync(`test-results/pictures/${look}-${demo}-${Math.round(at)}-${shape}.png`, Buffer.from(shot.split(',')[1], 'base64'));
   }
 });
 test('pictures of the page', async ({ page }, info) => {
